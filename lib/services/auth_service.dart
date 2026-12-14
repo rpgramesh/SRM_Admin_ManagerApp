@@ -4,7 +4,18 @@ import 'package:google_sign_in/google_sign_in.dart';
 
 class AuthService {
   final FirebaseAuth _auth = FirebaseAuth.instance;
-  final GoogleSignIn _googleSignIn = GoogleSignIn(scopes: ['email']);
+
+  // On web pass the real Firebase Web client ID explicitly. The meta tag
+  // in web/index.html still contains a placeholder client ID, and the
+  // Firebase signInWithPopup handler rejects the localhost continue URL
+  // for this project, so web sign-in goes through Google Sign-In directly
+  // and then exchanges the Google credential with Firebase.
+  final GoogleSignIn _googleSignIn = GoogleSignIn(
+    clientId: kIsWeb
+        ? '679661724443-hemra57812ucvdgokppb8hod6c26krv4.apps.googleusercontent.com'
+        : null,
+    scopes: ['email'],
+  );
 
   // Get current user
   User? get currentUser => _auth.currentUser;
@@ -15,18 +26,6 @@ class AuthService {
   // Sign in with Google
   Future<User?> signInWithGoogle() async {
     try {
-      if (kIsWeb) {
-        // On web use Firebase popup sign-in. The google_sign_in plugin
-        // web flow needs a valid OAuth client ID in web/index.html and
-        // cannot reliably return an idToken; signInWithPopup uses the
-        // Firebase authDomain and localhost is authorized by default.
-        final provider = GoogleAuthProvider();
-        provider.setCustomParameters({'prompt': 'select_account'});
-        final UserCredential result = await _auth.signInWithPopup(provider);
-        return result.user;
-      }
-
-      // For mobile, use the regular sign in flow
       final GoogleSignInAccount? googleUser = await _googleSignIn.signIn();
       if (googleUser != null) {
         return await _signInWithGoogleAccount(googleUser);
@@ -64,9 +63,7 @@ class AuthService {
   // Sign out
   Future<void> signOut() async {
     try {
-      if (!kIsWeb) {
-        await _googleSignIn.signOut();
-      }
+      await _googleSignIn.signOut();
       await _auth.signOut();
     } catch (error) {
       print('Error signing out: $error');
