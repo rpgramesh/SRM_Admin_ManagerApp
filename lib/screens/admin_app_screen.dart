@@ -227,10 +227,33 @@ class _AdminAppScreenState extends State<AdminAppScreen>
           final data = doc.data() as Map<String, dynamic>?;
           return (data?['role']?.toString() ?? 'customer').toLowerCase();
         }
-        final customers = users.where((user) => roleOf(user) == 'customer').length;
-        final admins = users.where((user) => roleOf(user) == 'admin' || roleOf(user) == 'manager').length;
+        return StreamBuilder<QuerySnapshot>(
+          stream: FirebaseFirestore.instance.collection('staff').snapshots(),
+          builder: (context, staffSnapshot) {
+            final staffDocs = staffSnapshot.data?.docs ?? [];
+            final staffRoleByEmail = <String, String>{};
+            final staffNameByEmail = <String, String>{};
+            for (final doc in staffDocs) {
+              final data = doc.data() as Map<String, dynamic>? ?? {};
+              final email = data['email']?.toString().toLowerCase() ?? '';
+              if (email.isEmpty) continue;
+              staffRoleByEmail[email] =
+                  (data['role']?.toString() ?? 'staff').toLowerCase();
+              final staffName = data['name']?.toString() ?? '';
+              if (staffName.isNotEmpty) staffNameByEmail[email] = staffName;
+            }
+            String effectiveRole(QueryDocumentSnapshot doc) {
+              final data = doc.data() as Map<String, dynamic>? ?? {};
+              final email = data['email']?.toString().toLowerCase() ?? '';
+              return staffRoleByEmail[email] ?? roleOf(doc);
+            }
+            final customers =
+                users.where((user) => effectiveRole(user) == 'customer').length;
+            final admins = staffRoleByEmail.values
+                .where((role) => role == 'admin' || role == 'manager')
+                .length;
 
-        return SingleChildScrollView(
+            return SingleChildScrollView(
           padding: const EdgeInsets.all(16.0),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -276,9 +299,10 @@ class _AdminAppScreenState extends State<AdminAppScreen>
                 itemBuilder: (context, index) {
                   final user = users[index];
                   final data = user.data() as Map<String, dynamic>? ?? {};
-                  final name = data['name']?.toString() ?? 'No Name';
+                  final emailKey = data['email']?.toString().toLowerCase() ?? '';
+                  final name = data['name']?.toString() ?? staffNameByEmail[emailKey] ?? 'No Name';
                   final email = data['email']?.toString() ?? 'No Email';
-                  final role = roleOf(user);
+                  final role = effectiveRole(user);
                   return Card(
                     margin: const EdgeInsets.symmetric(vertical: 4.0),
                     child: ListTile(
@@ -298,6 +322,8 @@ class _AdminAppScreenState extends State<AdminAppScreen>
               ),
             ],
           ),
+            );
+          },
         );
       },
     );
