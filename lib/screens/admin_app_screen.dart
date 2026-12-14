@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:provider/provider.dart';
 import '../models/menu_item.dart';
 import 'package:restaurant_app/services/menu_management_service.dart';
@@ -233,9 +234,12 @@ class _AdminAppScreenState extends State<AdminAppScreen>
             final staffDocs = staffSnapshot.data?.docs ?? [];
             final staffRoleByEmail = <String, String>{};
             final staffNameByEmail = <String, String>{};
+            final staffRoleById = <String, String>{};
             for (final doc in staffDocs) {
               final data = doc.data() as Map<String, dynamic>? ?? {};
               final email = data['email']?.toString().toLowerCase() ?? '';
+              staffRoleById[doc.id] =
+                  (data['role']?.toString() ?? 'staff').toLowerCase();
               if (email.isEmpty) continue;
               staffRoleByEmail[email] =
                   (data['role']?.toString() ?? 'staff').toLowerCase();
@@ -245,12 +249,14 @@ class _AdminAppScreenState extends State<AdminAppScreen>
             String effectiveRole(QueryDocumentSnapshot doc) {
               final data = doc.data() as Map<String, dynamic>? ?? {};
               final email = data['email']?.toString().toLowerCase() ?? '';
-              return staffRoleByEmail[email] ?? roleOf(doc);
+              return staffRoleById[doc.id] ?? staffRoleByEmail[email] ?? roleOf(doc);
             }
             final customers =
                 users.where((user) => effectiveRole(user) == 'customer').length;
-            final admins = staffRoleByEmail.values
-                .where((role) => role == 'admin' || role == 'manager')
+            final admins = users
+                .where((user) =>
+                    effectiveRole(user) == 'admin' ||
+                    effectiveRole(user) == 'manager')
                 .length;
 
             return SingleChildScrollView(
@@ -312,9 +318,61 @@ class _AdminAppScreenState extends State<AdminAppScreen>
                       ),
                       title: Text(name),
                       subtitle: Text(email),
-                      trailing: Chip(
-                        label: Text(role),
-                        backgroundColor: role == 'admin' || role == 'manager' ? Colors.red : Colors.green,
+                      trailing: DropdownButton<String>(
+                        value: const ['customer', 'waiter', 'kitchen', 'manager', 'admin']
+                                .contains(role)
+                            ? role
+                            : 'customer',
+                        items: const [
+                          DropdownMenuItem(value: 'customer', child: Text('customer')),
+                          DropdownMenuItem(value: 'waiter', child: Text('waiter')),
+                          DropdownMenuItem(value: 'kitchen', child: Text('kitchen')),
+                          DropdownMenuItem(value: 'manager', child: Text('manager')),
+                          DropdownMenuItem(value: 'admin', child: Text('admin')),
+                        ],
+                        onChanged: (newRole) async {
+                          if (newRole == null || newRole == role) return;
+                          final currentUid =
+                              FirebaseAuth.instance.currentUser?.uid;
+                          if (user.id == currentUid &&
+                              newRole != 'manager' &&
+                              newRole != 'admin') {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text(
+                                    'You cannot remove your own manager access.'),
+                              ),
+                            );
+                            return;
+                          }
+                          try {
+                            final staffRef = FirebaseFirestore.instance
+                                .collection('staff')
+                                .doc(user.id);
+                            if (newRole == 'customer') {
+                              await staffRef.delete();
+                            } else {
+                              await staffRef.set({
+                                'email': email,
+                                'name': name == 'No Name' ? '' : name,
+                                'role': newRole,
+                                'updatedAt': FieldValue.serverTimestamp(),
+                              }, SetOptions(merge: true));
+                            }
+                            if (!context.mounted) return;
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content:
+                                    Text('Role updated: $email is now $newRole'),
+                              ),
+                            );
+                          } catch (e) {
+                            if (!context.mounted) return;
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(content: Text('Role update failed: $e')),
+                            );
+                          }
+                        },
                       ),
                     ),
                   );
