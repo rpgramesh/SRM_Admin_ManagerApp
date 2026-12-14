@@ -223,8 +223,12 @@ class _AdminAppScreenState extends State<AdminAppScreen>
 
         final users = snapshot.data!.docs;
         final totalUsers = users.length;
-        final customers = users.where((user) => user['role'] == 'customer').length;
-        const admins = 1; // Assuming one admin from context
+        String roleOf(QueryDocumentSnapshot doc) {
+          final data = doc.data() as Map<String, dynamic>?;
+          return (data?['role']?.toString() ?? 'customer').toLowerCase();
+        }
+        final customers = users.where((user) => roleOf(user) == 'customer').length;
+        final admins = users.where((user) => roleOf(user) == 'admin' || roleOf(user) == 'manager').length;
 
         return SingleChildScrollView(
           padding: const EdgeInsets.all(16.0),
@@ -271,18 +275,22 @@ class _AdminAppScreenState extends State<AdminAppScreen>
                 itemCount: users.length,
                 itemBuilder: (context, index) {
                   final user = users[index];
+                  final data = user.data() as Map<String, dynamic>? ?? {};
+                  final name = data['name']?.toString() ?? 'No Name';
+                  final email = data['email']?.toString() ?? 'No Email';
+                  final role = roleOf(user);
                   return Card(
                     margin: const EdgeInsets.symmetric(vertical: 4.0),
                     child: ListTile(
                       leading: CircleAvatar(
                         backgroundColor: Colors.deepPurple,
-                        child: Text(user['name']?.substring(0, 1).toUpperCase() ?? '?'),
+                        child: Text(name.isNotEmpty ? name.substring(0, 1).toUpperCase() : '?'),
                       ),
-                      title: Text(user['name'] ?? 'No Name'),
-                      subtitle: Text(user['email'] ?? 'No Email'),
+                      title: Text(name),
+                      subtitle: Text(email),
                       trailing: Chip(
-                        label: Text(user['role'] ?? 'customer'),
-                        backgroundColor: user['role'] == 'admin' ? Colors.red : Colors.green,
+                        label: Text(role),
+                        backgroundColor: role == 'admin' || role == 'manager' ? Colors.red : Colors.green,
                       ),
                     ),
                   );
