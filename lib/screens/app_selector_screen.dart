@@ -4,6 +4,7 @@ import '../theme/design_tokens.dart';
 import '../services/menu_management_service.dart';
 import '../services/firestore_service.dart';
 import '../services/order_service.dart';
+import '../providers/auth_provider.dart';
 import 'manager_app_screen.dart';
 import 'admin_app_screen.dart';
 
@@ -18,14 +19,18 @@ class AppSelectorScreen extends StatelessWidget {
     return Scaffold(
       backgroundColor: const Color.fromARGB(255, 33, 33, 33),
       appBar: AppBar(
-        title: Text("MyAppBar"),
+        title: Text(
+          context.watch<AuthProvider>().user?.email ?? 'Delhi Nights Admin',
+          style: const TextStyle(fontSize: 15),
+        ),
         backgroundColor: Colors.deepPurple,
         elevation: 0,
-        leading: Icon(Icons.menu),
+        leading: const Icon(Icons.menu),
         actions: [
           IconButton(
-            onPressed: () {},
-            icon: Icon(Icons.logout),
+            tooltip: 'Sign out / switch Google account',
+            onPressed: () => context.read<AuthProvider>().signOut(),
+            icon: const Icon(Icons.logout),
           )
         ],
       ),
