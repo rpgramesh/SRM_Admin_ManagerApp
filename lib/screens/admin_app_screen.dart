@@ -251,8 +251,13 @@ class _AdminAppScreenState extends State<AdminAppScreen>
               final email = data['email']?.toString().toLowerCase() ?? '';
               return staffRoleById[doc.id] ?? staffRoleByEmail[email] ?? roleOf(doc);
             }
-            final customers =
-                users.where((user) => effectiveRole(user) == 'customer').length;
+            final customers = users.where((user) {
+              final role = effectiveRole(user);
+              return role != 'waiter' &&
+                  role != 'kitchen' &&
+                  role != 'manager' &&
+                  role != 'admin';
+            }).length;
             final admins = users
                 .where((user) =>
                     effectiveRole(user) == 'admin' ||
