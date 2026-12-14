@@ -15,27 +15,23 @@ class AuthService {
   // Sign in with Google
   Future<User?> signInWithGoogle() async {
     try {
-      // For web, use signInSilently first, then fallback to signIn
       if (kIsWeb) {
-        // Try silent sign in first
-        final GoogleSignInAccount? googleUser = await _googleSignIn.signInSilently();
-        if (googleUser != null) {
-          return await _signInWithGoogleAccount(googleUser);
-        }
-        
-        // If silent sign in fails, use regular sign in
-        final GoogleSignInAccount? googleUserSignIn = await _googleSignIn.signIn();
-        if (googleUserSignIn != null) {
-          return await _signInWithGoogleAccount(googleUserSignIn);
-        }
-      } else {
-        // For mobile, use the regular sign in flow
-        final GoogleSignInAccount? googleUser = await _googleSignIn.signIn();
-        if (googleUser != null) {
-          return await _signInWithGoogleAccount(googleUser);
-        }
+        // On web use Firebase popup sign-in. The google_sign_in plugin
+        // web flow needs a valid OAuth client ID in web/index.html and
+        // cannot reliably return an idToken; signInWithPopup uses the
+        // Firebase authDomain and localhost is authorized by default.
+        final provider = GoogleAuthProvider();
+        provider.setCustomParameters({'prompt': 'select_account'});
+        final UserCredential result = await _auth.signInWithPopup(provider);
+        return result.user;
       }
-      
+
+      // For mobile, use the regular sign in flow
+      final GoogleSignInAccount? googleUser = await _googleSignIn.signIn();
+      if (googleUser != null) {
+        return await _signInWithGoogleAccount(googleUser);
+      }
+
       // User canceled the sign-in flow
       return null;
     } catch (error) {
@@ -68,7 +64,9 @@ class AuthService {
   // Sign out
   Future<void> signOut() async {
     try {
-      await _googleSignIn.signOut();
+      if (!kIsWeb) {
+        await _googleSignIn.signOut();
+      }
       await _auth.signOut();
     } catch (error) {
       print('Error signing out: $error');
