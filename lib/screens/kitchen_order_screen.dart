@@ -29,7 +29,9 @@ class _KitchenOrderScreenState extends State<KitchenOrderScreen> {
     _ordersSubscription = _orderService.getKitchenOrders().listen(
       (List<restaurant_app.Order> orders) {
         setState(() {
-          _activeOrders = orders.where((order) => 
+          _activeOrders = orders.where((order) =>
+            order.status == restaurant_app.OrderStatus.pending ||
+            order.status == restaurant_app.OrderStatus.confirmed ||
             order.status == restaurant_app.OrderStatus.preparing ||
             order.status == restaurant_app.OrderStatus.readyForPickup
           ).toList();

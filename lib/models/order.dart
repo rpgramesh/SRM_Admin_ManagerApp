@@ -25,6 +25,8 @@ class Order {
   final DateTime? pickupTime;
   final DateTime? deliveryTime;
   final String? tableNumber;
+  final String? paymentStatus;
+  final String? orderStage;
 
   Order({
     required this.id,
@@ -40,7 +42,13 @@ class Order {
     this.pickupTime,
     this.deliveryTime,
     this.tableNumber,
+    this.paymentStatus,
+    this.orderStage,
   });
+
+  /// True once checkout payment succeeded (legacy orders may have no
+  /// paymentStatus field; drafts/unpaid are never paid).
+  bool get isPaid => paymentStatus == null || paymentStatus == 'succeeded';
 
   factory Order.fromFirestore(DocumentSnapshot doc) {
     Map data = doc.data() as Map<String, dynamic>;
@@ -64,6 +72,8 @@ class Order {
       pickupTime: (data['pickupTime'] as Timestamp?)?.toDate(),
       deliveryTime: (data['deliveryTime'] as Timestamp?)?.toDate(),
       tableNumber: data['tableNumber']?.toString(),
+      paymentStatus: data['paymentStatus']?.toString(),
+      orderStage: data['orderStage']?.toString(),
     );
   }
 
@@ -82,6 +92,8 @@ class Order {
       'deliveryTime':
           deliveryTime != null ? Timestamp.fromDate(deliveryTime!) : null,
       'tableNumber': tableNumber,
+      'paymentStatus': paymentStatus,
+      'orderStage': orderStage,
     };
   }
 

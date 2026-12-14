@@ -1,7 +1,13 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
-class ManagerService {  
+class ManagerService {
+  /// Paid, placed orders only: exclude draft/unpaid checkout carts.
+  bool _isPaidOrder(Map<String, dynamic> data) {
+    if (data['status'] == 'draft') return false;
+    final paymentStatus = data['paymentStatus'];
+    return paymentStatus == null || paymentStatus == 'succeeded';
+  }
   final FirebaseFirestore _db = FirebaseFirestore.instance;
   final FirebaseAuth _auth = FirebaseAuth.instance;
 
@@ -130,7 +136,8 @@ class ManagerService {
     return _db
         .collection('orders')
         .snapshots()
-        .map((snapshot) => snapshot.docs.length);
+        .map((snapshot) =>
+            snapshot.docs.where((doc) => _isPaidOrder(doc.data())).length);
   }
 
   /// Get real-time total revenue
@@ -152,7 +159,9 @@ class ManagerService {
         .asyncMap((ordersSnapshot) async {
       
       // Calculate total orders and revenue
-      int totalOrders = ordersSnapshot.docs.length;
+      int totalOrders = ordersSnapshot.docs
+          .where((doc) => _isPaidOrder(doc.data()))
+          .length;
       double totalRevenue = ordersSnapshot.docs.fold(0.0, (sum, doc) {
         final data = doc.data();
         if (data['status'] == 'delivered') {
@@ -196,18 +205,21 @@ class ManagerService {
       // Get today's orders
       final todayOrdersSnapshot = await _db
           .collection('orders')
-          .where('createdAt', isGreaterThanOrEqualTo: startOfDay)
-          .where('createdAt', isLessThanOrEqualTo: endOfDay)
+          .where('orderTime', isGreaterThanOrEqualTo: startOfDay)
+          .where('orderTime', isLessThanOrEqualTo: endOfDay)
           .get();
 
-      final todayOrders = todayOrdersSnapshot.docs.length;
-      final todayRevenue = todayOrdersSnapshot.docs.fold(0.0, (sum, doc) {
+      final paidTodayDocs = todayOrdersSnapshot.docs
+          .where((doc) => _isPaidOrder(doc.data()))
+          .toList();
+      final todayOrders = paidTodayDocs.length;
+      final todayRevenue = paidTodayDocs.fold(0.0, (sum, doc) {
         final orderData = doc.data();
-        return sum + (orderData['totalAmount'] as double? ?? 0.0);
+        return sum + ((orderData['totalAmount'] as num?)?.toDouble() ?? 0.0);
       });
 
       // Get today's completed orders
-      final completedToday = todayOrdersSnapshot.docs.where((doc) {
+      final completedToday = paidTodayDocs.where((doc) {
         final data = doc.data();
         return data['status'] == 'delivered';
       }).length;
@@ -314,8 +326,9 @@ class ManagerService {
         .where('orderTime', isGreaterThanOrEqualTo: startDate)
         .where('orderTime', isLessThanOrEqualTo: endDate)
         .snapshots()
-        .map((snapshot) =>
-            snapshot.docs.map((doc) => {'id': doc.id, ...doc.data()}).toList());
+        .map((snapshot) => snapshot.docs
+            .where((doc) => _isPaidOrder(doc.data()))
+            .map((doc) => {'id': doc.id, ...doc.data()}).toList());
   }
 
   // ==================== ORDER MANAGEMENT ====================
@@ -341,8 +354,12 @@ class ManagerService {
       query = query.where('status', isEqualTo: status);
     }
 
-    return query.snapshots().map((snapshot) =>
-        snapshot.docs.map((doc) {
+    return query.snapshots().map((snapshot) => snapshot.docs
+        .where((doc) {
+          final data = doc.data() as Map<String, dynamic>?;
+          return data != null && _isPaidOrder(data);
+        })
+        .map((doc) {
           final data = doc.data() as Map<String, dynamic>?;
           return <String, dynamic>{'id': doc.id, ...?data};
         }).toList());
@@ -370,8 +387,9 @@ class ManagerService {
     final user = _auth.currentUser;
     if (user == null) return false;
 
-    final managerDoc = await _db.collection('managers').doc(user.uid).get();
-    return managerDoc.exists && managerDoc.data()?['isActive'] == true;
+    final staffDoc = await _db.collection('staff').doc(user.uid).get();
+    final role = staffDoc.data()?['role'];
+    return staffDoc.exists && (role == 'manager' || role == 'admin');
   }
 
   /// Create new manager account
@@ -408,64 +426,16 @@ class ManagerService {
   // ==================== MANAGER LOGGING ====================
 
   Future<void> _logManagerAction(String actionType, Map<String, dynamic> data) async {
-    await _db.collection('manager_logs').add({
+    try {
+      await _db.collection('manager_logs').add({
       'managerId': _auth.currentUser?.uid,
       'actionType': actionType,
       'data': data,
-      'timestamp': FieldValue.serverTimestamp(),
-    });
+        'timestamp': FieldValue.serverTimestamp(),
+      });
+    } catch (e) {
+      // Logging must never fail the order update itself.
+      print('Manager log failed: $e');
+    }
   }
 }
-    // ==================== SETTINGS & CONFIG
-
-  /// Get today's specific orders and revenue data
-  Stream<Map<String, dynamic>> getTodayDashboardData() {
-    return FirebaseFirestore.instance.collection('orders').snapshots().asyncMap((snapshot) async {
-      final now = DateTime.now();
-      final startOfDay = DateTime(now.year, now.month, now.day);
-      final endOfDay = DateTime(now.year, now.month, now.day, 23, 59, 59);
-
-      // Get today's orders
-      final todayOrdersSnapshot = await FirebaseFirestore.instance
-          .collection('orders')
-          .where('orderTime', isGreaterThanOrEqualTo: startOfDay)
-          .where('orderTime', isLessThanOrEqualTo: endOfDay)
-          .get();
-
-      final todayOrders = todayOrdersSnapshot.docs.length;
-      final todayRevenue = todayOrdersSnapshot.docs.fold(0.0, (sum, doc) {
-        final orderData = doc.data();
-        return sum + (orderData['totalAmount'] as double? ?? 0.0);
-      });
-
-      // Get today's completed orders
-      final completedToday = todayOrdersSnapshot.docs.where((doc) {
-        final data = doc.data();
-        return data['status'] == 'delivered';
-      }).length;
-
-      // Get active restaurants today
-      final activeRestaurantsSnapshot = await FirebaseFirestore.instance
-          .collection('restaurants')
-          .where('isActive', isEqualTo: true)
-          .get();
-      int activeRestaurants = activeRestaurantsSnapshot.docs.length;
-
-      // Get active dashers today
-      final activeDashersSnapshot = await FirebaseFirestore.instance
-          .collection('dashers')
-          .where('isOnline', isEqualTo: true)
-          .where('isAvailable', isEqualTo: true)
-          .get();
-      int activeDashers = activeDashersSnapshot.docs.length;
-
-      return {
-        'todayOrders': todayOrders,
-        'todayRevenue': todayRevenue,
-        'completedToday': completedToday,
-        'activeRestaurants': activeRestaurants,
-        'activeDashers': activeDashers,
-        'lastUpdated': DateTime.now(),
-      };
-    });
-  }

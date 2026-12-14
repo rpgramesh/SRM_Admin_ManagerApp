@@ -25,7 +25,7 @@ class _OrderDashboardScreenState extends State<OrderDashboardScreen> {
   @override
   void initState() {
     super.initState();
-    _ordersStream = _orderService.getCustomerOrders('real-time');
+    _ordersStream = _orderService.getAllOrders();
   }
 
   @override

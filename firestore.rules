@@ -1,114 +1,120 @@
-rules_version = '2'
+rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Allow read access to staff collection for authentication
-    match /staff/{staffId} {
-      allow read: if request.auth != null;
-      allow write: if request.auth != null && 
-        (request.auth.uid == staffId || 
-         get(/databases/$(database)/documents/staff/$(request.auth.uid)).data.role == 'manager');
-      allow create: if request.auth != null && 
-        get(/databases/$(database)/documents/staff/$(request.auth.uid)).data.role == 'manager';
+
+    // Staff document ID must be the person's Firebase Auth UID,
+    // with field role: "manager" | "admin" | "waiter" | "kitchen".
+    function isSignedIn() {
+      return request.auth != null;
+    }
+    function isStaff() {
+      return isSignedIn()
+        && exists(/databases/$(database)/documents/staff/$(request.auth.uid))
+        && get(/databases/$(database)/documents/staff/$(request.auth.uid)).data.role
+             in ['manager', 'admin', 'waiter', 'kitchen'];
+    }
+    function isManager() {
+      return isSignedIn()
+        && exists(/databases/$(database)/documents/staff/$(request.auth.uid))
+        && get(/databases/$(database)/documents/staff/$(request.auth.uid)).data.role
+             in ['manager', 'admin'];
     }
 
-    // Roster management
-    match /rosters/{rosterId} {
-      allow read: if request.auth != null;
-      allow write: if request.auth != null &&
-        get(/databases/$(database)/documents/staff/$(request.auth.uid)).data.role in ['manager','admin'];
-    }
-
-    match /shifts/{shiftId} {
-      allow read: if request.auth != null;
-      // Managers can create/update/cancel shifts
-      allow write: if request.auth != null &&
-        get(/databases/$(database)/documents/staff/$(request.auth.uid)).data.role in ['manager','admin'];
-    }
-
-    // Staff availability: staff can write their own, managers can write all
-    match /staff_availability/{availabilityId} {
-      allow read: if request.auth != null;
-      allow create: if request.auth != null;
-      allow update, delete: if request.auth != null && (
-        get(/databases/$(database)/documents/staff/$(request.auth.uid)).data.role in ['manager','admin'] ||
-        request.resource.data.staffId == request.auth.uid
-      );
-    }
-
-    // Shift swap requests: staff create, manager approves/denies
-    match /shift_swap_requests/{requestId} {
-      allow read: if request.auth != null;
-      allow create: if request.auth != null; // staff may request
-      allow update: if request.auth != null && (
-        get(/databases/$(database)/documents/staff/$(request.auth.uid)).data.role in ['manager','admin'] ||
-        resource.data.requesterId == request.auth.uid
-      );
-    }
-
-    // Allow read access to attendance collection
-    match /attendance/{attendanceId} {
-      allow read: if request.auth != null;
-      allow write: if request.auth != null && 
-        (request.auth.uid == resource.data.staffId ||
-         get(/databases/$(database)/documents/staff/$(request.auth.uid)).data.role == 'manager');
-    }
-
-    // Allow authenticated users to access their own data
-    match /users/{userId} {
-      allow read, write: if request.auth != null && request.auth.uid == userId;
-    }
-
-    // Allow managers to manage orders
-    match /orders/{orderId} {
-      allow read: if request.auth != null;
-      allow write: if request.auth != null && 
-        get(/databases/$(database)/documents/staff/$(request.auth.uid)).data.role in ['manager', 'waiter', 'admin'];
-    }
-
-    // Allow managers to manage menu items
-    match /menu/{itemId} {
+    // ===== MENU ITEMS (deployed behaviour kept; managers can now edit) =====
+    match /menuItems/{menuItemId} {
       allow read: if true;
-      allow write: if request.auth != null && 
-        get(/databases/$(database)/documents/staff/$(request.auth.uid)).data.role in ['manager', 'admin'];
+      allow write: if isManager();
     }
 
-    // Allow managers to manage tables
-    match /tables/{tableId} {
-      allow read: if request.auth != null;
-      allow write: if request.auth != null && 
-        get(/databases/$(database)/documents/staff/$(request.auth.uid)).data.role in ['manager', 'admin', 'waiter'];
+    // ===== USERS (own doc; staff can read for Admin dashboard) =====
+    match /users/{userId} {
+      allow read: if isStaff()
+        || (isSignedIn() && request.auth.uid == userId);
+      allow write: if isSignedIn() && request.auth.uid == userId;
     }
 
-    // Loyalty Points Rules
-    match /loyalty_points/{pointId} {
-      allow read: if request.auth != null && request.auth.uid == resource.data.userId;
-      allow write: if false; // Only server-side operations
+    // ===== STAFF =====
+    match /staff/{staffId} {
+      allow read: if isManager()
+        || (isSignedIn() && request.auth.uid == staffId);
+      allow write: if isManager();
     }
 
+    // ===== ORDERS =====
+    // Customer flow kept exactly as deployed 11 Dec 2026:
+    // create draft -> update draft -> finalise to pending.
+    // Added: staff can read all orders and update order progress.
+    match /orders/{orderId} {
+      allow read: if isStaff()
+        || (isSignedIn() && request.auth.uid == resource.data.userId);
+
+      allow create: if isSignedIn()
+        && request.auth.uid == request.resource.data.userId
+        && request.resource.data.status == "draft";
+
+      allow update: if
+        // Customer owner (deployed logic, unchanged)
+        (isSignedIn()
+          && request.auth.uid == resource.data.userId
+          && request.resource.data.userId == resource.data.userId
+          && (
+               resource.data.status == "draft"
+               || request.resource.data.status == resource.data.status
+             ))
+        ||
+        // Staff progress update; cannot change owner or total
+        (isStaff()
+          && request.resource.data.userId == resource.data.userId
+          && request.resource.data.totalAmount == resource.data.totalAmount
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+            'status', 'orderStage', 'updatedAt', 'managerId', 'dasherId',
+            'readyTime', 'pickupTime', 'deliveryTime'
+          ]));
+
+      allow delete: if isManager()
+        || (isSignedIn()
+            && request.auth.uid == resource.data.userId
+            && resource.data.status == "draft");
+    }
+
+    // ===== ORDER EVENTS / DASHER NOTIFICATIONS (Admin app writes these) =====
+    match /order_status_events/{eventId} {
+      allow read, create: if isStaff();
+      allow update, delete: if isManager();
+    }
+    match /dasher_notifications/{notificationId} {
+      allow read, create, update: if isStaff();
+      allow delete: if isManager();
+    }
+
+    // ===== USER LOYALTY DATA (deployed behaviour kept) =====
     match /user_loyalty_data/{userId} {
-      allow read: if request.auth != null && request.auth.uid == userId;
-      allow write: if false; // Only server-side operations
+      allow read: if isStaff()
+        || (isSignedIn() && request.auth.uid == userId);
+      allow write: if isSignedIn() && request.auth.uid == userId;
     }
 
-    match /loyalty_rewards/{rewardId} {
-      allow read: if request.auth != null;
-      allow write: if false; // Only admin operations
-    }
+    // ===== ADMIN / STAFF COLLECTIONS ALREADY IN THE DATABASE =====
+    // Currently denied by the catch-all. Staff-only access:
+    match /analytics/{docId}        { allow read, write: if isManager(); }
+    match /restaurants/{docId}      { allow read: if true; allow write: if isManager(); }
+    match /dashers/{docId}          { allow read, write: if isStaff(); }
+    match /deliveryRoutes/{docId}   { allow read, write: if isStaff(); }
+    match /individualOrders/{docId} { allow read, write: if isStaff(); }
+    match /leaveRequests/{docId}    { allow read, write: if isStaff(); }
+    match /notifications/{docId}    { allow read, write: if isStaff(); }
+    match /shifts/{docId}           { allow read, write: if isStaff(); }
+    match /staff_attendance/{docId} { allow read, write: if isStaff(); }
+    match /staff_schedule/{docId}   { allow read, write: if isStaff(); }
+    match /tableSessions/{docId}    { allow read, write: if isStaff(); }
+    match /tables/{docId}           { allow read, write: if isStaff(); }
+    match /time_sync/{docId}        { allow read, write: if isStaff(); }
+    match /waiters/{docId}          { allow read, write: if isStaff(); }
+    match /manager_logs/{docId}     { allow read, create: if isStaff(); allow update, delete: if isManager(); }
 
-    // Promo Codes Rules
-    match /promo_codes/{promoId} {
-      allow read: if request.auth != null;
-      allow write: if false; // Only admin operations
-    }
-
-    match /user_promo_usage/{usageId} {
-      allow read: if request.auth != null && request.auth.uid == resource.data.userId;
-      allow write: if false; // Only server-side operations
-    }
-
-    // Default deny
+    // ===== DEFAULT: DENY ALL OTHER COLLECTIONS =====
     match /{document=**} {
-      allow read, write: if request.auth != null;
+      allow read, write: if false;
     }
   }
 }

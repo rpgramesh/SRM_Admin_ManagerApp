@@ -7,13 +7,30 @@ class OrderService extends ChangeNotifier {
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
   final FirebaseAuth _auth = FirebaseAuth.instance;
 
+  /// A real order for Admin/Kitchen: checkout finished and paid.
+  /// Draft/unpaid checkout carts must never appear as pending orders.
+  /// Legacy orders without paymentStatus are kept.
+  bool _isPaidOrderDoc(QueryDocumentSnapshot<Map<String, dynamic>> doc) {
+    final data = doc.data();
+    if (data['status'] == 'draft') return false;
+    final paymentStatus = data['paymentStatus'];
+    return paymentStatus == null || paymentStatus == 'succeeded';
+  }
+
+  List<app.Order> _paidOrders(
+      QuerySnapshot<Map<String, dynamic>> snapshot) {
+    return snapshot.docs
+        .where(_isPaidOrderDoc)
+        .map((doc) => app.Order.fromFirestore(doc))
+        .toList();
+  }
+
   Stream<List<app.Order>> getAllOrders() {
     return _firestore
         .collection('orders')
         .orderBy('orderTime', descending: true)
         .snapshots()
-        .map((snapshot) =>
-            snapshot.docs.map((doc) => app.Order.fromFirestore(doc)).toList());
+        .map(_paidOrders);
   }
 
   /// Update delivery route status for GPS tracking
@@ -40,8 +57,7 @@ class OrderService extends ChangeNotifier {
         .where('customerId', isEqualTo: customerId)
         .orderBy('orderTime', descending: true)
         .snapshots()
-        .map((snapshot) =>
-            snapshot.docs.map((doc) => app.Order.fromFirestore(doc)).toList());
+        .map(_paidOrders);
   }
 
   /// Update order status with kitchen/dasher integration
@@ -50,23 +66,29 @@ class OrderService extends ChangeNotifier {
   Future<bool> updateOrderStatus(String orderId, app.OrderStatus newStatus,
       {bool kitchen = false, String? dasherId}) async {
     try {
-      // Create order status event for cloud function trigger
-      await _firestore.collection('order_status_events').add({
-        'orderId': orderId,
-        'previousStatus': null, // Cloud function will fetch
-        'newStatus': newStatus.name,
-        'changedBy': _getCurrentUserId(),
-        'isKitchenStatus': kitchen,
-        'dasherId': dasherId,
-        'timestamp': FieldValue.serverTimestamp(),
-      });
-
-      // Update main order status
+      // Update main order status first; this is what Admin/Kitchen/Customer
+      // screens listen to.
       await _firestore.collection('orders').doc(orderId).update({
         'status': newStatus.name,
         'updatedAt': FieldValue.serverTimestamp(),
         if (dasherId != null) 'dasherId': dasherId,
       });
+
+      // Status event for cloud function trigger (best effort: a rules
+      // problem here must not undo the order update above).
+      try {
+        await _firestore.collection('order_status_events').add({
+          'orderId': orderId,
+          'previousStatus': null, // Cloud function will fetch
+          'newStatus': newStatus.name,
+          'changedBy': _getCurrentUserId(),
+          'isKitchenStatus': kitchen,
+          'dasherId': dasherId,
+          'timestamp': FieldValue.serverTimestamp(),
+        });
+      } catch (e) {
+        print("Order updated, but status event failed: $e");
+      }
 
       // Special handling for readyForPickup status
       if (newStatus == app.OrderStatus.readyForPickup && kitchen) {
@@ -125,8 +147,7 @@ class OrderService extends ChangeNotifier {
         .where('status', whereIn: statuses)
         .orderBy('orderTime', descending: true)
         .snapshots()
-        .map((snapshot) =>
-            snapshot.docs.map((doc) => app.Order.fromFirestore(doc)).toList());
+        .map(_paidOrders);
   }
 
   // Kitchen-specific streams
@@ -134,13 +155,14 @@ class OrderService extends ChangeNotifier {
     return _firestore
         .collection('orders')
         .where('status', whereIn: [
+          app.OrderStatus.pending.name,
+          app.OrderStatus.confirmed.name,
           app.OrderStatus.preparing.name,
           app.OrderStatus.readyForPickup.name
         ])
         .orderBy('orderTime')
         .snapshots()
-        .map((snapshot) =>
-            snapshot.docs.map((doc) => app.Order.fromFirestore(doc)).toList());
+        .map(_paidOrders);
   }
 
   // Dasher-specific streams
@@ -151,8 +173,7 @@ class OrderService extends ChangeNotifier {
         .where('dasherId', isNull: true)
         .orderBy('orderTime')
         .snapshots()
-        .map((snapshot) =>
-            snapshot.docs.map((doc) => app.Order.fromFirestore(doc)).toList());
+        .map(_paidOrders);
   }
 
   Stream<List<app.Order>> getDasherActiveOrders(String dasherId) {
@@ -165,7 +186,6 @@ class OrderService extends ChangeNotifier {
         ])
         .orderBy('updatedAt', descending: true)
         .snapshots()
-        .map((snapshot) =>
-            snapshot.docs.map((doc) => app.Order.fromFirestore(doc)).toList());
+        .map(_paidOrders);
   }
 }

@@ -10,7 +10,7 @@ import 'package:restaurant_app/services/firestore_service.dart';
 import 'package:restaurant_app/services/order_service.dart';
 import 'package:restaurant_app/services/sample_data_service.dart';
 import 'package:restaurant_app/services/manager_service.dart';
-import 'package:restaurant_app/screens/app_selector_screen.dart';
+import 'package:restaurant_app/screens/admin_auth_gate.dart';
 import 'package:restaurant_app/services/notification_service.dart';
 import 'package:restaurant_app/services/dasher_assignment_service.dart';
 import 'package:restaurant_app/services/menu_management_service.dart';
@@ -118,7 +118,7 @@ void main() async {
       //Provider<MapSample>(create: (_) => MapSample()),
     ],
     child: MaterialApp(
-      home: const AppSelectorScreen(),
+      home: const AdminAuthGate(),
       routes: {
         // Manager app routes
         '/active_restaurants': (context) => const ActiveRestaurantsScreen(),
