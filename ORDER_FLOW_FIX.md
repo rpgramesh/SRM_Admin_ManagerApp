@@ -28,13 +28,15 @@ project delhinightsapps and collection orders.
   the ManagerService class (compile error).
 - firestore.rules updated to the merged rules: deployed customer logic
   unchanged, staff read/progress-update added, existing admin
-  collections staff-only. NOT yet published to Firebase.
+  collections staff-only. Published to Firebase 14 Dec 2026 2:35 PM
+  (v4, preserving live menu/loyalty/promo details exactly).
 
 ## Still required before orders appear live
-1. Publish the merged firestore.rules to Firebase project
-   delhinightsapps (deployed rules checked 14 Dec 2026 are
-   customer-owner-only, published 11 Dec 2026).
-2. Confirm staff/{manager Firebase Auth UID} exists with role manager.
+1. DONE 14 Dec 2026: merged firestore.rules v4 published to Firebase
+   project delhinightsapps (2:35 PM), preserving live menu, loyalty
+   and promo rules.
+2. DONE: staff/{uid} role=manager documents created for
+   srmtechau@gmail.com (Google) and rpgramesh@gmail.com.
 3. Run on Mac: flutter pub get, flutter analyze, then run the Admin
    app, sign in as manager, place a test paid order in the Customer
    app, and confirm it appears in Order Management / Today Orders /

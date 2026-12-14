@@ -3,7 +3,7 @@ service cloud.firestore {
   match /databases/{database}/documents {
 
     // Staff document ID must be the person's Firebase Auth UID,
-    // with field role: "manager" | "admin" | "waiter" | "kitchen".
+    // with field role: 'manager' | 'admin' | 'waiter' | 'kitchen'.
     function isSignedIn() {
       return request.auth != null;
     }
@@ -20,64 +20,66 @@ service cloud.firestore {
              in ['manager', 'admin'];
     }
 
-    // ===== MENU ITEMS (deployed behaviour kept; managers can now edit) =====
-    match /menuItems/{menuItemId} {
-      allow read: if true;
-      allow write: if isManager();
-    }
-
-    // ===== USERS (own doc; staff can read for Admin dashboard) =====
+    // Users can only access their own profile (staff can read for Admin)
     match /users/{userId} {
       allow read: if isStaff()
         || (isSignedIn() && request.auth.uid == userId);
       allow write: if isSignedIn() && request.auth.uid == userId;
     }
 
-    // ===== STAFF =====
+    // Staff records: own record or manager; only managers write
     match /staff/{staffId} {
       allow read: if isManager()
         || (isSignedIn() && request.auth.uid == staffId);
       allow write: if isManager();
     }
 
-    // ===== ORDERS =====
-    // Customer flow kept exactly as deployed 11 Dec 2026:
-    // create draft -> update draft -> finalise to pending.
-    // Added: staff can read all orders and update order progress.
+    // Orders: customers can create and read their own orders
+    // Customers can update their order to mark as paid (payment finalisation)
+    // Staff can read all orders and update order progress
     match /orders/{orderId} {
+      allow create: if request.auth != null
+                    && request.resource.data.userId == request.auth.uid;
       allow read: if isStaff()
-        || (isSignedIn() && request.auth.uid == resource.data.userId);
-
-      allow create: if isSignedIn()
-        && request.auth.uid == request.resource.data.userId
-        && request.resource.data.status == "draft";
-
+                  || (request.auth != null
+                      && resource.data.userId == request.auth.uid);
       allow update: if
-        // Customer owner (deployed logic, unchanged)
-        (isSignedIn()
-          && request.auth.uid == resource.data.userId
-          && request.resource.data.userId == resource.data.userId
-          && (
-               resource.data.status == "draft"
-               || request.resource.data.status == resource.data.status
-             ))
-        ||
-        // Staff progress update; cannot change owner or total
-        (isStaff()
-          && request.resource.data.userId == resource.data.userId
-          && request.resource.data.totalAmount == resource.data.totalAmount
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
-            'status', 'orderStage', 'updatedAt', 'managerId', 'dasherId',
-            'readyTime', 'pickupTime', 'deliveryTime'
-          ]));
-
-      allow delete: if isManager()
-        || (isSignedIn()
-            && request.auth.uid == resource.data.userId
-            && resource.data.status == "draft");
+                    // Customer payment finalisation (deployed logic, unchanged)
+                    (request.auth != null
+                    && request.auth.uid == resource.data.userId
+                    && request.resource.data.userId == resource.data.userId
+                    // Only allow updating payment fields (unpaid -> succeeded, status -> pending)
+                    && resource.data.paymentStatus == 'unpaid'
+                    && request.resource.data.paymentStatus == 'succeeded'
+                    && request.resource.data.status == 'pending'
+                    && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+                        'status',
+                        'orderStage',
+                        'paymentStatus',
+                        'paymentMethod',
+                        'paymentIntentId',
+                        'paidAt',
+                        'updatedAt'
+                      ]))
+                    ||
+                    // Staff progress update; cannot change owner or total
+                    (isStaff()
+                    && request.resource.data.userId == resource.data.userId
+                    && request.resource.data.totalAmount == resource.data.totalAmount
+                    && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+                        'status',
+                        'orderStage',
+                        'updatedAt',
+                        'managerId',
+                        'dasherId',
+                        'readyTime',
+                        'pickupTime',
+                        'deliveryTime'
+                      ]));
+      allow delete: if isManager();
     }
 
-    // ===== ORDER EVENTS / DASHER NOTIFICATIONS (Admin app writes these) =====
+    // Order status events / dasher notifications (Admin app writes these)
     match /order_status_events/{eventId} {
       allow read, create: if isStaff();
       allow update, delete: if isManager();
@@ -87,15 +89,52 @@ service cloud.firestore {
       allow delete: if isManager();
     }
 
-    // ===== USER LOYALTY DATA (deployed behaviour kept) =====
-    match /user_loyalty_data/{userId} {
-      allow read: if isStaff()
-        || (isSignedIn() && request.auth.uid == userId);
-      allow write: if isSignedIn() && request.auth.uid == userId;
+    // Menu items are public read, manager write
+    match /menuItems/{itemId} {
+      allow read: if true;
+      allow write: if isManager();
     }
 
-    // ===== ADMIN / STAFF COLLECTIONS ALREADY IN THE DATABASE =====
-    // Currently denied by the catch-all. Staff-only access:
+    // Menu collection (alternative name) public read, manager write
+    match /menu/{itemId} {
+      allow read: if true;
+      allow write: if isManager();
+    }
+
+    // Loyalty points: user can read own, no client write (server only)
+    match /loyalty_points/{pointId} {
+      allow read: if isStaff()
+        || (request.auth != null && request.auth.uid == resource.data.userId);
+      allow write: if false;
+    }
+
+    // User loyalty data: user can read own, no client write
+    match /user_loyalty_data/{userId} {
+      allow read: if isStaff()
+        || (request.auth != null && request.auth.uid == userId);
+      allow write: if false;
+    }
+
+    // Loyalty rewards catalogue: signed-in read, manager write
+    match /loyalty_rewards/{rewardId} {
+      allow read: if request.auth != null;
+      allow write: if isManager();
+    }
+
+    // Promo codes: signed-in read for validation, manager write
+    match /promo_codes/{promoId} {
+      allow read: if request.auth != null;
+      allow write: if isManager();
+    }
+
+    // User promo usage: user can read own usage, no client write
+    match /user_promo_usage/{usageId} {
+      allow read: if isStaff()
+        || (request.auth != null && request.auth.uid == resource.data.userId);
+      allow write: if false;
+    }
+
+    // Admin / staff collections already in the database (staff-only)
     match /analytics/{docId}        { allow read, write: if isManager(); }
     match /restaurants/{docId}      { allow read: if true; allow write: if isManager(); }
     match /dashers/{docId}          { allow read, write: if isStaff(); }
@@ -112,7 +151,7 @@ service cloud.firestore {
     match /waiters/{docId}          { allow read, write: if isStaff(); }
     match /manager_logs/{docId}     { allow read, create: if isStaff(); allow update, delete: if isManager(); }
 
-    // ===== DEFAULT: DENY ALL OTHER COLLECTIONS =====
+    // Default deny everything else
     match /{document=**} {
       allow read, write: if false;
     }
