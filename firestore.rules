@@ -108,14 +108,27 @@ service cloud.firestore {
     match /loyalty_points/{pointId} {
       allow read: if isStaff()
         || (request.auth != null && request.auth.uid == resource.data.userId);
-      allow write: if false;
+      // Customer creates own earn/redeem record tied to a paid order.
+      allow create: if request.auth != null
+        && request.auth.uid == request.resource.data.userId
+        && request.resource.data.orderId is string
+        && get(/databases/$(database)/documents/orders/$(request.resource.data.orderId)).data.userId == request.auth.uid
+        && get(/databases/$(database)/documents/orders/$(request.resource.data.orderId)).data.paymentStatus == 'succeeded'
+        && (request.resource.data.points == -200
+          || (request.resource.data.points > 0
+            && request.resource.data.points <= get(/databases/$(database)/documents/orders/$(request.resource.data.orderId)).data.subtotal));
+      allow update, delete: if isManager();
     }
 
-    // User loyalty data: user can read own, no client write
+    // User loyalty data: user reads/writes own balance in the same
+    // transaction as the loyalty_points record above.
     match /user_loyalty_data/{userId} {
       allow read: if isStaff()
         || (request.auth != null && request.auth.uid == userId);
-      allow write: if false;
+      allow create, update: if request.auth != null
+        && request.auth.uid == userId
+        && request.resource.data.availablePoints >= 0;
+      allow delete: if isManager();
     }
 
     // Loyalty rewards catalogue: signed-in read, manager write
