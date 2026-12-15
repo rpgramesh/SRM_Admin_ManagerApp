@@ -14,6 +14,7 @@ import 'customers_screen.dart';
 import 'marketing_screen.dart';
 import 'performance_screen.dart';
 import 'printer_settings_screen.dart';
+import 'notifications_screen.dart';
 import '../services/receipt_printer.dart';
 import 'reports_screen.dart';
 
@@ -133,6 +134,7 @@ class _ManagerShellScreenState extends State<ManagerShellScreen> {
     _NavItem(Icons.assessment_outlined, 'Reports'),
     _NavItem(Icons.admin_panel_settings_outlined, 'Users'),
     _NavItem(Icons.settings_outlined, 'Settings'),
+    _NavItem(Icons.notifications_outlined, 'Notifications'),
   ];
 
   Widget _page() {
@@ -151,6 +153,8 @@ class _ManagerShellScreenState extends State<ManagerShellScreen> {
         return const AdminAppScreen();
       case 11:
         return const PrinterSettingsScreen();
+      case 12:
+        return const AdminNotificationsScreen();
       case 5:
         return const PerformanceScreen();
       case 6:

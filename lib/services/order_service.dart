@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart' hide Order;
 import 'package:flutter/material.dart';
 import '../models/order.dart' as app;
 import 'package:firebase_auth/firebase_auth.dart';
+import 'notification_service.dart';
 
 class OrderService extends ChangeNotifier {
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
@@ -89,6 +90,8 @@ class OrderService extends ChangeNotifier {
       } catch (e) {
         print("Order updated, but status event failed: $e");
       }
+
+      await NotificationService().notifyOrderStatus(orderId, newStatus.name);
 
       // Special handling for readyForPickup status
       if (newStatus == app.OrderStatus.readyForPickup && kitchen) {

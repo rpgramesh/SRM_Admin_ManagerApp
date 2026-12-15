@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 
 import '../services/order_analytics.dart';
+import '../services/notification_service.dart';
 
 /// Phase 4: Customers + Reviews (Uber Eats Manager style).
 class CustomersScreen extends StatelessWidget {
@@ -43,6 +44,21 @@ class CustomersScreen extends StatelessWidget {
         'reply': controller.text.trim(),
         'repliedAt': FieldValue.serverTimestamp(),
       });
+      try {
+        final review = await FirebaseFirestore.instance
+            .collection('reviews')
+            .doc(reviewId)
+            .get();
+        final reviewerId = review.data()?['userId']?.toString();
+        if (reviewerId != null && reviewerId.isNotEmpty) {
+          await NotificationService().notifyCustomer(
+            userId: reviewerId,
+            type: 'review_reply',
+            title: 'Reply to your review',
+            body: controller.text.trim(),
+          );
+        }
+      } catch (_) {}
       if (!context.mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Reply saved')),

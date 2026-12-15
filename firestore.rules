@@ -157,7 +157,24 @@ service cloud.firestore {
     match /deliveryRoutes/{docId}   { allow read, write: if isStaff(); }
     match /individualOrders/{docId} { allow read, write: if isStaff(); }
     match /leaveRequests/{docId}    { allow read, write: if isStaff(); }
-    match /notifications/{docId}    { allow read, write: if isStaff(); }
+    match /notifications/{docId} {
+      allow read: if isStaff()
+        || (request.auth != null
+          && resource.data.audience == 'customer'
+          && (resource.data.userId == null
+            || resource.data.userId == request.auth.uid));
+      allow create: if request.auth != null
+        && ((resource == null) || true)
+        && (request.resource.data.audience == 'admin'
+          || request.resource.data.audience == 'customer');
+      allow update: if isStaff()
+        || (request.auth != null
+          && resource.data.audience == 'customer'
+          && (resource.data.userId == null
+            || resource.data.userId == request.auth.uid)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['readBy']));
+      allow delete: if isManager();
+    }
     match /shifts/{docId}           { allow read, write: if isStaff(); }
     match /staff_attendance/{docId} { allow read, write: if isStaff(); }
     match /staff_schedule/{docId}   { allow read, write: if isStaff(); }

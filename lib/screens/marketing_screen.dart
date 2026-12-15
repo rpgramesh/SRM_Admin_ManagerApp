@@ -1,6 +1,8 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 
+import '../services/notification_service.dart';
+
 /// Phase 4: Marketing / Offers builder (Uber Eats Manager style).
 /// Writes promo_codes in the format Customer PromoService reads:
 /// code, type percentage|fixed_amount|free_delivery, value,
@@ -78,6 +80,16 @@ class _MarketingScreenState extends State<MarketingScreen> {
         'createdAt': FieldValue.serverTimestamp(),
         'updatedAt': FieldValue.serverTimestamp(),
       });
+      try {
+        await NotificationService().notifyCustomer(
+          userId: null,
+          type: 'promo',
+          title: 'New offer: $code',
+          body: _title.text.trim().isEmpty
+              ? 'Use code $code at checkout.'
+              : _title.text.trim(),
+        );
+      } catch (_) {}
       if (!mounted) return;
       _code.clear();
       _title.clear();

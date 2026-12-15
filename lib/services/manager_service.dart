@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'notification_service.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
 class ManagerService {
@@ -371,6 +372,7 @@ class ManagerService {
       'status': status,
       'updatedAt': FieldValue.serverTimestamp(),
     });
+    await NotificationService().notifyOrderStatus(orderId, status);
 
     // Log manager action
     await _logManagerAction('update_order_status', {

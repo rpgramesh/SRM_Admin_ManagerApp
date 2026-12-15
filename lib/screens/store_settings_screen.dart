@@ -1,6 +1,8 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 
+import '../services/notification_service.dart';
+
 /// Phase 2: Store settings (Uber Eats Manager style).
 ///
 /// Writes storeSettings/main. Customer app reads isOpen, holidayClosed,
@@ -120,6 +122,28 @@ class _StoreSettingsScreenState extends State<StoreSettingsScreen> {
         'busyExtraMinutes': int.tryParse(_busyExtra.text.trim()) ?? 15,
         'updatedAt': FieldValue.serverTimestamp(),
       }, SetOptions(merge: true));
+      final storeMessages = {
+        'isOpen': value
+            ? ('Delhi Nights is open', 'We are open and taking orders.')
+            : ('Delhi Nights is closed', 'We are currently closed. See you soon.'),
+        'busyMode': value
+            ? ('Kitchen is busy', 'Preparation may take a little longer than usual.')
+            : ('Kitchen back to normal', 'Normal preparation times have resumed.'),
+        'holidayClosed': value
+            ? ('Holiday closure', 'Delhi Nights is closed for a holiday.')
+            : ('We are back', 'Holiday closure has ended.'),
+      };
+      final storeMessage = storeMessages[field];
+      if (storeMessage != null) {
+        try {
+          await NotificationService().notifyCustomer(
+            userId: null,
+            type: 'store',
+            title: storeMessage.$1,
+            body: storeMessage.$2,
+          );
+        } catch (_) {}
+      }
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('Saved: $field ${value ? 'ON' : 'OFF'}')),
