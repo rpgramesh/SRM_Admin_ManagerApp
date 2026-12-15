@@ -111,6 +111,27 @@ class _StoreSettingsScreenState extends State<StoreSettingsScreen> {
     }
   }
 
+
+  Future<void> _autoSave(String field, bool value) async {
+    try {
+      await _doc.set({
+        field: value,
+        'prepMinutes': int.tryParse(_prep.text.trim()) ?? 20,
+        'busyExtraMinutes': int.tryParse(_busyExtra.text.trim()) ?? 15,
+        'updatedAt': FieldValue.serverTimestamp(),
+      }, SetOptions(merge: true));
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Saved: $field ${value ? 'ON' : 'OFF'}')),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Save failed: $e')),
+      );
+    }
+  }
+
   @override
   void dispose() {
     for (final c in [
@@ -196,20 +217,20 @@ class _StoreSettingsScreenState extends State<StoreSettingsScreen> {
                       subtitle: const Text(
                           'Off = Customer app blocks checkout with closed message'),
                       value: _isOpen,
-                      onChanged: (v) => setState(() => _isOpen = v),
+                      onChanged: (v) { setState(() => _isOpen = v); _autoSave('isOpen', v); },
                     ),
                     SwitchListTile(
                       title: const Text('Busy Mode'),
                       subtitle: const Text(
                           'Adds extra prep minutes and warns customer before payment'),
                       value: _busyMode,
-                      onChanged: (v) => setState(() => _busyMode = v),
+                      onChanged: (v) { setState(() => _busyMode = v); _autoSave('busyMode', v); },
                     ),
                     SwitchListTile(
                       title: const Text('Holiday closed'),
                       subtitle: const Text('Blocks checkout until turned off'),
                       value: _holidayClosed,
-                      onChanged: (v) => setState(() => _holidayClosed = v),
+                      onChanged: (v) { setState(() => _holidayClosed = v); _autoSave('holidayClosed', v); },
                     ),
                   ],
                 ),
@@ -251,12 +272,12 @@ class _StoreSettingsScreenState extends State<StoreSettingsScreen> {
                     SwitchListTile(
                       title: const Text('Special requests'),
                       value: _specialRequests,
-                      onChanged: (v) => setState(() => _specialRequests = v),
+                      onChanged: (v) { setState(() => _specialRequests = v); _autoSave('specialRequestsEnabled', v); },
                     ),
                     SwitchListTile(
                       title: const Text('Allergy requests'),
                       value: _allergyRequests,
-                      onChanged: (v) => setState(() => _allergyRequests = v),
+                      onChanged: (v) { setState(() => _allergyRequests = v); _autoSave('allergyRequestsEnabled', v); },
                     ),
                   ],
                 ),
