@@ -8,7 +8,8 @@ import 'kitchen_order_screen.dart';
 import 'menu_control_screen.dart';
 import 'store_settings_screen.dart';
 import 'order_management_screen.dart';
-import 'today_orders_screen.dart';
+import 'performance_screen.dart';
+import 'reports_screen.dart';
 
 /// Phase 1 Uber Eats Manager style shell for Delhi Nights.
 ///
@@ -55,7 +56,9 @@ class _ManagerShellScreenState extends State<ManagerShellScreen> {
       case 10:
         return const AdminAppScreen();
       case 5:
-        return const TodayOrdersScreen();
+        return const PerformanceScreen();
+      case 9:
+        return const ReportsScreen();
       default:
         return _ComingSoonPage(
           title: _items[_index].label,
@@ -72,8 +75,6 @@ class _ManagerShellScreenState extends State<ManagerShellScreen> {
         return 'Phase 4: offers builder, promo campaigns.';
       case 'Payments':
         return 'Phase 5: Stripe payouts, refunds and fees via server endpoint.';
-      case 'Reports':
-        return 'Phase 3: sales, orders, payments and reviews CSV reports.';
       case 'Settings':
         return 'Phase 5: general settings, documents, page permissions.';
       default:
