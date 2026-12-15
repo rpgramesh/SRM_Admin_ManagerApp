@@ -5,7 +5,8 @@ import 'package:provider/provider.dart';
 import '../providers/auth_provider.dart';
 import 'admin_app_screen.dart';
 import 'kitchen_order_screen.dart';
-import 'manager_app_screen.dart';
+import 'menu_control_screen.dart';
+import 'store_settings_screen.dart';
 import 'order_management_screen.dart';
 import 'today_orders_screen.dart';
 
@@ -48,7 +49,9 @@ class _ManagerShellScreenState extends State<ManagerShellScreen> {
       case 2:
         return const KitchenOrderScreen();
       case 3:
-        return const ManagerAppScreen();
+        return const MenuControlScreen();
+      case 4:
+        return const StoreSettingsScreen();
       case 10:
         return const AdminAppScreen();
       case 5:
@@ -63,8 +66,6 @@ class _ManagerShellScreenState extends State<ManagerShellScreen> {
 
   String _phaseFor(String label) {
     switch (label) {
-      case 'Store':
-        return 'Phase 2: store hours, holiday hours, Busy Mode, preparation times.';
       case 'Customers':
         return 'Phase 4: customer list, ratings and reviews.';
       case 'Marketing':
@@ -321,11 +322,11 @@ class _HomePage extends StatelessWidget {
               ),
               const _TaskTile(
                 done: false,
-                text: 'Phase 2: set store hours, Busy Mode and preparation time',
+                text: 'Check Store: hours, Busy Mode and preparation time',
               ),
               const _TaskTile(
                 done: false,
-                text: 'Phase 2: check menu photos and sold-out availability',
+                text: 'Check Menu: photos, price and sold-out availability',
               ),
             ],
           ),

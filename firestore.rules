@@ -151,6 +151,12 @@ service cloud.firestore {
     match /waiters/{docId}          { allow read, write: if isStaff(); }
     match /manager_logs/{docId}     { allow read, create: if isStaff(); allow update, delete: if isManager(); }
 
+    // Store settings: customers read open/busy/prep, manager writes
+    match /storeSettings/{docId} {
+      allow read: if true;
+      allow write: if isManager();
+    }
+
     // Default deny everything else
     match /{document=**} {
       allow read, write: if false;

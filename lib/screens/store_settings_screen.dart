@@ -1,0 +1,278 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flutter/material.dart';
+
+/// Phase 2: Store settings (Uber Eats Manager style).
+///
+/// Writes storeSettings/main. Customer app reads isOpen, holidayClosed,
+/// busyMode, prepMinutes and busyExtraMinutes before checkout.
+/// Firestore rules must allow: public read, manager write.
+class StoreSettingsScreen extends StatefulWidget {
+  const StoreSettingsScreen({super.key});
+
+  @override
+  State<StoreSettingsScreen> createState() => _StoreSettingsScreenState();
+}
+
+class _StoreSettingsScreenState extends State<StoreSettingsScreen> {
+  static const _days = [
+    'Monday',
+    'Tuesday',
+    'Wednesday',
+    'Thursday',
+    'Friday',
+    'Saturday',
+    'Sunday',
+  ];
+
+  final _name = TextEditingController(text: 'Delhi Nights');
+  final _address = TextEditingController();
+  final _phone = TextEditingController();
+  final _pickup = TextEditingController();
+  final _delivery = TextEditingController();
+  final _prep = TextEditingController(text: '20');
+  final _busyExtra = TextEditingController(text: '15');
+  final _holidayNote = TextEditingController();
+  final Map<String, TextEditingController> _hours = {
+    for (final d in _days) d: TextEditingController(text: '11:00-22:00'),
+  };
+
+  bool _isOpen = true;
+  bool _busyMode = false;
+  bool _holidayClosed = false;
+  bool _specialRequests = true;
+  bool _allergyRequests = true;
+  bool _loaded = false;
+  bool _saving = false;
+
+  DocumentReference<Map<String, dynamic>> get _doc =>
+      FirebaseFirestore.instance.collection('storeSettings').doc('main');
+
+  void _load(Map<String, dynamic> data) {
+    if (_loaded) return;
+    _loaded = true;
+    _name.text = data['name']?.toString() ?? 'Delhi Nights';
+    _address.text = data['address']?.toString() ?? '';
+    _phone.text = data['phone']?.toString() ?? '';
+    _pickup.text = data['pickupInstructions']?.toString() ?? '';
+    _delivery.text = data['deliveryInstructions']?.toString() ?? '';
+    _prep.text = '${(data['prepMinutes'] as num?)?.toInt() ?? 20}';
+    _busyExtra.text = '${(data['busyExtraMinutes'] as num?)?.toInt() ?? 15}';
+    _holidayNote.text = data['holidayNote']?.toString() ?? '';
+    _isOpen = data['isOpen'] != false;
+    _busyMode = data['busyMode'] == true;
+    _holidayClosed = data['holidayClosed'] == true;
+    _specialRequests = data['specialRequestsEnabled'] != false;
+    _allergyRequests = data['allergyRequestsEnabled'] != false;
+    final hours = data['hours'];
+    if (hours is Map) {
+      for (final d in _days) {
+        final v = hours[d]?.toString();
+        if (v != null && v.isNotEmpty) _hours[d]!.text = v;
+      }
+    }
+  }
+
+  Future<void> _save() async {
+    setState(() => _saving = true);
+    try {
+      await _doc.set({
+        'name': _name.text.trim(),
+        'address': _address.text.trim(),
+        'phone': _phone.text.trim(),
+        'pickupInstructions': _pickup.text.trim(),
+        'deliveryInstructions': _delivery.text.trim(),
+        'isOpen': _isOpen,
+        'busyMode': _busyMode,
+        'prepMinutes': int.tryParse(_prep.text.trim()) ?? 20,
+        'busyExtraMinutes': int.tryParse(_busyExtra.text.trim()) ?? 15,
+        'holidayClosed': _holidayClosed,
+        'holidayNote': _holidayNote.text.trim(),
+        'specialRequestsEnabled': _specialRequests,
+        'allergyRequestsEnabled': _allergyRequests,
+        'hours': {for (final d in _days) d: _hours[d]!.text.trim()},
+        'updatedAt': FieldValue.serverTimestamp(),
+      }, SetOptions(merge: true));
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Store settings saved')),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'Save failed: $e\nIf permission-denied, publish the updated firestore.rules (storeSettings) in Firebase Console.',
+          ),
+          duration: const Duration(seconds: 8),
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  @override
+  void dispose() {
+    for (final c in [
+      _name,
+      _address,
+      _phone,
+      _pickup,
+      _delivery,
+      _prep,
+      _busyExtra,
+      _holidayNote,
+      ..._hours.values,
+    ]) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+
+  Widget _field(String label, TextEditingController c,
+      {TextInputType? keyboard, int maxLines = 1}) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: TextField(
+        controller: c,
+        keyboardType: keyboard,
+        maxLines: maxLines,
+        decoration: InputDecoration(
+          labelText: label,
+          border: const OutlineInputBorder(),
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+      stream: _doc.snapshots(),
+      builder: (context, snapshot) {
+        if (snapshot.hasError) {
+          return Center(
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Text(
+                'Store settings error: ${snapshot.error}\n\n'
+                'Publish updated firestore.rules with storeSettings '
+                '(public read, manager write), then reopen Store.',
+              ),
+            ),
+          );
+        }
+        if (!snapshot.hasData) {
+          return const Center(child: CircularProgressIndicator());
+        }
+        _load(snapshot.data!.data() ?? {});
+
+        final effectivePrep = (int.tryParse(_prep.text.trim()) ?? 20) +
+            (_busyMode ? (int.tryParse(_busyExtra.text.trim()) ?? 15) : 0);
+
+        return SingleChildScrollView(
+          padding: const EdgeInsets.all(20),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'Store',
+                style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                _holidayClosed
+                    ? 'Holiday closed'
+                    : _isOpen
+                        ? 'Open - prep about $effectivePrep min${_busyMode ? ' (Busy Mode)' : ''}'
+                        : 'Closed - customers cannot checkout',
+              ),
+              const SizedBox(height: 20),
+              Card(
+                child: Column(
+                  children: [
+                    SwitchListTile(
+                      title: const Text('Store open'),
+                      subtitle: const Text(
+                          'Off = Customer app blocks checkout with closed message'),
+                      value: _isOpen,
+                      onChanged: (v) => setState(() => _isOpen = v),
+                    ),
+                    SwitchListTile(
+                      title: const Text('Busy Mode'),
+                      subtitle: const Text(
+                          'Adds extra prep minutes and warns customer before payment'),
+                      value: _busyMode,
+                      onChanged: (v) => setState(() => _busyMode = v),
+                    ),
+                    SwitchListTile(
+                      title: const Text('Holiday closed'),
+                      subtitle: const Text('Blocks checkout until turned off'),
+                      value: _holidayClosed,
+                      onChanged: (v) => setState(() => _holidayClosed = v),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 16),
+              Row(
+                children: [
+                  Expanded(
+                    child: _field('Preparation minutes', _prep,
+                        keyboard: TextInputType.number),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: _field('Busy extra minutes', _busyExtra,
+                        keyboard: TextInputType.number),
+                  ),
+                ],
+              ),
+              _field('Holiday note (shown to customer)', _holidayNote),
+              const SizedBox(height: 8),
+              const Text('Shop info',
+                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
+              const SizedBox(height: 12),
+              _field('Restaurant name', _name),
+              _field('Address', _address),
+              _field('Phone', _phone, keyboard: TextInputType.phone),
+              _field('Pickup instructions', _pickup, maxLines: 2),
+              _field('Delivery instructions', _delivery, maxLines: 2),
+              const SizedBox(height: 8),
+              const Text('Opening hours',
+                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
+              const SizedBox(height: 4),
+              const Text('Format 11:00-22:00, or Closed'),
+              const SizedBox(height: 12),
+              for (final d in _days) _field(d, _hours[d]!),
+              Card(
+                child: Column(
+                  children: [
+                    SwitchListTile(
+                      title: const Text('Special requests'),
+                      value: _specialRequests,
+                      onChanged: (v) => setState(() => _specialRequests = v),
+                    ),
+                    SwitchListTile(
+                      title: const Text('Allergy requests'),
+                      value: _allergyRequests,
+                      onChanged: (v) => setState(() => _allergyRequests = v),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 20),
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton(
+                  onPressed: _saving ? null : _save,
+                  child: Text(_saving ? 'Saving...' : 'Save store settings'),
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
