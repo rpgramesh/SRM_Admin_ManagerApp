@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../providers/auth_provider.dart';
-import 'app_selector_screen.dart';
+import 'manager_shell_screen.dart';
 
 /// Login gate for the Admin / Manager app.
 ///
@@ -118,7 +118,7 @@ class _AdminAuthGateState extends State<AdminAuthGate> {
           );
         }
 
-        return const AppSelectorScreen();
+        return const ManagerShellScreen();
       },
     );
   }
