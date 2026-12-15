@@ -157,6 +157,20 @@ service cloud.firestore {
       allow write: if isManager();
     }
 
+
+    // Reviews: signed-in customer creates own review, staff read,
+    // manager replies/updates, manager delete
+    match /reviews/{reviewId} {
+      allow read: if isStaff()
+        || (request.auth != null && request.auth.uid == resource.data.userId);
+      allow create: if request.auth != null
+        && request.auth.uid == request.resource.data.userId
+        && request.resource.data.rating is number
+        && request.resource.data.rating >= 1
+        && request.resource.data.rating <= 5;
+      allow update, delete: if isManager();
+    }
+
     // Default deny everything else
     match /{document=**} {
       allow read, write: if false;

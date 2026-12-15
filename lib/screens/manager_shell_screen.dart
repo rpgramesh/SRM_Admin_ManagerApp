@@ -8,6 +8,8 @@ import 'kitchen_order_screen.dart';
 import 'menu_control_screen.dart';
 import 'store_settings_screen.dart';
 import 'order_management_screen.dart';
+import 'customers_screen.dart';
+import 'marketing_screen.dart';
 import 'performance_screen.dart';
 import 'reports_screen.dart';
 
@@ -57,6 +59,10 @@ class _ManagerShellScreenState extends State<ManagerShellScreen> {
         return const AdminAppScreen();
       case 5:
         return const PerformanceScreen();
+      case 6:
+        return const CustomersScreen();
+      case 7:
+        return const MarketingScreen();
       case 9:
         return const ReportsScreen();
       default:
@@ -69,10 +75,6 @@ class _ManagerShellScreenState extends State<ManagerShellScreen> {
 
   String _phaseFor(String label) {
     switch (label) {
-      case 'Customers':
-        return 'Phase 4: customer list, ratings and reviews.';
-      case 'Marketing':
-        return 'Phase 4: offers builder, promo campaigns.';
       case 'Payments':
         return 'Phase 5: Stripe payouts, refunds and fees via server endpoint.';
       case 'Settings':
