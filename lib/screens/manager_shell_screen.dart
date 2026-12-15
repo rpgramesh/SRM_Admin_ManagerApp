@@ -1,4 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -11,6 +13,8 @@ import 'order_management_screen.dart';
 import 'customers_screen.dart';
 import 'marketing_screen.dart';
 import 'performance_screen.dart';
+import 'printer_settings_screen.dart';
+import '../services/receipt_printer.dart';
 import 'reports_screen.dart';
 
 /// Phase 1 Uber Eats Manager style shell for Delhi Nights.
@@ -27,6 +31,94 @@ class ManagerShellScreen extends StatefulWidget {
 
 class _ManagerShellScreenState extends State<ManagerShellScreen> {
   int _index = 0;
+  StreamSubscription<QuerySnapshot<Map<String, dynamic>>>? _orderSub;
+  StreamSubscription<DocumentSnapshot<Map<String, dynamic>>>? _settingsSub;
+  Map<String, dynamic> _printerSettings = {};
+  final Set<String> _printing = {};
+  final DateTime _startedAt = DateTime.now();
+
+  @override
+  void initState() {
+    super.initState();
+    _settingsSub = FirebaseFirestore.instance
+        .collection('storeSettings')
+        .doc('main')
+        .snapshots()
+        .listen((doc) => _printerSettings = doc.data() ?? {});
+    _orderSub = FirebaseFirestore.instance
+        .collection('orders')
+        .snapshots()
+        .listen(_autoPrintNewOrders);
+  }
+
+  @override
+  void dispose() {
+    _orderSub?.cancel();
+    _settingsSub?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _autoPrintNewOrders(
+      QuerySnapshot<Map<String, dynamic>> snapshot) async {
+    if (_printerSettings['printerAutoPrint'] != true) return;
+    final host = _printerSettings['printerIp']?.toString() ?? '';
+    if (host.isEmpty) return;
+    final port =
+        (_printerSettings['printerPort'] as num?)?.toInt() ?? 9100;
+    final copies =
+        (_printerSettings['printerCopies'] as num?)?.toInt() ?? 1;
+    for (final doc in snapshot.docs) {
+      final d = doc.data();
+      if (d['paymentStatus'] != 'succeeded') continue;
+      if (d['status']?.toString() != 'pending') continue;
+      if (d['printStatus'] != null) continue;
+      if (_printing.contains(doc.id)) continue;
+      final paidAt = d['paidAt'] ?? d['createdAt'];
+      final date = paidAt is Timestamp ? paidAt.toDate() : null;
+      // Only orders arriving while Admin is running; never bulk-reprint old.
+      if (date == null ||
+          date.isBefore(_startedAt.subtract(const Duration(minutes: 2)))) {
+        continue;
+      }
+      _printing.add(doc.id);
+      try {
+        // Claim first so two Admin devices do not both print.
+        final claimed = await FirebaseFirestore.instance
+            .runTransaction<bool>((tx) async {
+          final fresh = await tx.get(doc.reference);
+          if (fresh.data()?['printStatus'] != null) return false;
+          tx.update(doc.reference, {
+            'printStatus': 'printing',
+            'updatedAt': FieldValue.serverTimestamp(),
+          });
+          return true;
+        });
+        if (!claimed) continue;
+        await ReceiptPrinter.printOrder(
+          host: host,
+          port: port,
+          orderId: doc.id,
+          data: d,
+          copies: copies,
+        );
+        await doc.reference.update({
+          'printStatus': 'printed',
+          'printedAt': FieldValue.serverTimestamp(),
+          'updatedAt': FieldValue.serverTimestamp(),
+        });
+      } catch (e) {
+        try {
+          await doc.reference.update({
+            'printStatus': 'failed',
+            'printError': '$e',
+            'updatedAt': FieldValue.serverTimestamp(),
+          });
+        } catch (_) {}
+      } finally {
+        _printing.remove(doc.id);
+      }
+    }
+  }
 
   static const _items = <_NavItem>[
     _NavItem(Icons.home_outlined, 'Home'),
@@ -57,6 +149,8 @@ class _ManagerShellScreenState extends State<ManagerShellScreen> {
         return const StoreSettingsScreen();
       case 10:
         return const AdminAppScreen();
+      case 11:
+        return const PrinterSettingsScreen();
       case 5:
         return const PerformanceScreen();
       case 6:
@@ -77,8 +171,6 @@ class _ManagerShellScreenState extends State<ManagerShellScreen> {
     switch (label) {
       case 'Payments':
         return 'Phase 5: Stripe payouts, refunds and fees via server endpoint.';
-      case 'Settings':
-        return 'Phase 5: general settings, documents, page permissions.';
       default:
         return 'Coming in a later phase.';
     }
