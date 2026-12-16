@@ -26,7 +26,7 @@ class _AdminAppScreenState extends State<AdminAppScreen>
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 7, vsync: this);
+    _tabController = TabController(length: 6, vsync: this);
 
   }
 
@@ -54,7 +54,6 @@ class _AdminAppScreenState extends State<AdminAppScreen>
           _buildUsersScreen(),
           _buildSystemScreen(),
           _buildReportsScreen(),
-          _buildMenuManagementScreen(),
         ],
       ),
       bottomNavigationBar: Container(
@@ -80,7 +79,6 @@ class _AdminAppScreenState extends State<AdminAppScreen>
             Tab(icon: Icon(Icons.people), text: 'Users'),
             Tab(icon: Icon(Icons.settings), text: 'System'),
             Tab(icon: Icon(Icons.bar_chart), text: 'Reports'),
-            Tab(icon: Icon(Icons.restaurant_menu), text: 'Menu'),
           ],
         ),
       ),

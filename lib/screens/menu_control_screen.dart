@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
+import '../widgets/menu_management_widget.dart';
 
 /// Phase 2: Menu control (Uber Eats Manager style).
 ///
@@ -90,6 +91,22 @@ class _MenuControlScreenState extends State<MenuControlScreen> {
 
   @override
   Widget build(BuildContext context) {
+    return DefaultTabController(
+      length: 2,
+      child: Column(children: [
+        const TabBar(tabs: [
+          Tab(icon: Icon(Icons.toggle_on), text: 'Availability'),
+          Tab(icon: Icon(Icons.restaurant_menu), text: 'Menu Management'),
+        ]),
+        Expanded(child: TabBarView(children: [
+          _buildAvailability(),
+          const MenuManagementWidget(),
+        ])),
+      ]),
+    );
+  }
+
+  Widget _buildAvailability() {
     return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
       stream: _menu.snapshots(),
       builder: (context, snapshot) {
