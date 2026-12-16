@@ -268,6 +268,50 @@ class _MarketingScreenState extends State<MarketingScreen> {
             ),
           const SizedBox(height: 24),
           const Text(
+            'Gift cards',
+            style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+          ),
+          const SizedBox(height: 8),
+          StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+            stream: FirebaseFirestore.instance
+                .collection('gift_cards')
+                .snapshots(),
+            builder: (context, snapshot) {
+              if (snapshot.hasError) {
+                return Text('Gift cards error: ${snapshot.error}');
+              }
+              if (!snapshot.hasData) {
+                return const CircularProgressIndicator();
+              }
+              final docs = snapshot.data!.docs.toList()
+                ..sort((a, b) => '${b.data()['code'] ?? ''}'
+                    .compareTo('${a.data()['code'] ?? ''}'));
+              if (docs.isEmpty) return const Text('No gift cards yet.');
+              return Column(
+                children: [
+                  for (final doc in docs)
+                    Card(
+                      child: ListTile(
+                        leading: const Icon(Icons.card_giftcard_outlined),
+                        title: Text('${doc.data()['code'] ?? ''}'),
+                        subtitle: Text(
+                          'Balance A\$${((doc.data()['balance'] as num?)?.toDouble() ?? 0).toStringAsFixed(2)}'
+                          ' - ${doc.data()['source'] ?? 'admin'}'
+                          ' - owner ${('${doc.data()['ownerId'] ?? ''}').isEmpty ? 'unclaimed' : doc.data()['ownerId']}',
+                        ),
+                        trailing: Text(
+                          ((doc.data()['balance'] as num?)?.toDouble() ?? 0) > 0
+                              ? 'Active'
+                              : 'Used',
+                        ),
+                      ),
+                    ),
+                ],
+              );
+            },
+          ),
+          const SizedBox(height: 24),
+          const Text(
             'Offers',
             style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
           ),
