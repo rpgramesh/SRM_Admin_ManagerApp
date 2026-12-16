@@ -4,6 +4,11 @@ import 'package:flutter/material.dart';
 
 import '../services/notification_service.dart';
 
+/// Compatibility name used by existing Admin home screen.
+class NotificationsScreen extends AdminNotificationsScreen {
+  const NotificationsScreen({super.key});
+}
+
 class AdminNotificationsScreen extends StatelessWidget {
   const AdminNotificationsScreen({super.key});
 

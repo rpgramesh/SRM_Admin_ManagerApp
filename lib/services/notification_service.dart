@@ -9,6 +9,20 @@ class NotificationService {
   CollectionReference<Map<String, dynamic>> get _col =>
       _db.collection('notifications');
 
+  /// Compatibility with existing Admin code (sample_data_service).
+  Future<void> initialize() async {}
+
+  /// Compatibility with existing dasher assignment flow.
+  Future<void> notifyDasherAssigned(dynamic route) async {
+    try {
+      await _db.collection('dasher_notifications').add({
+        'type': 'dasher_assigned',
+        'route': route?.toString(),
+        'timestamp': FieldValue.serverTimestamp(),
+      });
+    } catch (_) {}
+  }
+
   Future<void> notifyCustomer({
     required String? userId,
     required String type,
