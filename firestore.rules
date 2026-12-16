@@ -259,6 +259,12 @@ service cloud.firestore {
     }
 
     // Default deny everything else
+    match /reservations/{reservationId} {
+      allow read: if isStaff() || (isSignedIn() && resource.data.userId == request.auth.uid);
+      allow create: if true;
+      allow update, delete: if isManager();
+    }
+
     match /{document=**} {
       allow read, write: if false;
     }
