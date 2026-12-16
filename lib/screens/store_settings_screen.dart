@@ -198,6 +198,56 @@ class _StoreSettingsScreenState extends State<StoreSettingsScreen> {
     );
   }
 
+
+  TimeOfDay _parseTime(String text, int index, TimeOfDay fallback) {
+    final m = RegExp(r'(\d{1,2}):(\d{2})').allMatches(text).toList();
+    if (m.length <= index) return fallback;
+    return TimeOfDay(hour: int.parse(m[index].group(1)!) % 24,
+        minute: int.parse(m[index].group(2)!));
+  }
+
+  String _fmt(TimeOfDay t) =>
+      '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
+
+  Future<void> _pickTime(String day, bool isOpen) async {
+    final text = _hours[day]!.text;
+    final initial = _parseTime(text, isOpen ? 0 : 1,
+        isOpen ? const TimeOfDay(hour: 11, minute: 0) : const TimeOfDay(hour: 22, minute: 0));
+    final picked = await showTimePicker(context: context, initialTime: initial);
+    if (picked == null) return;
+    final open = isOpen ? picked : _parseTime(text, 0, const TimeOfDay(hour: 11, minute: 0));
+    final close = isOpen ? _parseTime(text, 1, const TimeOfDay(hour: 22, minute: 0)) : picked;
+    setState(() => _hours[day]!.text = '${_fmt(open)}-${_fmt(close)}');
+  }
+
+  Widget _hoursRow(String day) {
+    final text = _hours[day]!.text;
+    final closed = text.toLowerCase().contains('closed');
+    final open = _parseTime(text, 0, const TimeOfDay(hour: 11, minute: 0));
+    final close = _parseTime(text, 1, const TimeOfDay(hour: 22, minute: 0));
+    return Card(
+      margin: const EdgeInsets.only(bottom: 8),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        child: Row(children: [
+          SizedBox(width: 92, child: Text(day,
+              style: const TextStyle(fontWeight: FontWeight.w700))),
+          if (!closed) ...[
+            OutlinedButton(onPressed: () => _pickTime(day, true),
+                child: Text('Open ${open.format(context)}')),
+            const SizedBox(width: 8),
+            OutlinedButton(onPressed: () => _pickTime(day, false),
+                child: Text('Close ${close.format(context)}')),
+          ] else
+            const Text('Closed', style: TextStyle(color: Colors.red, fontWeight: FontWeight.w700)),
+          const Spacer(),
+          Switch(value: !closed, onChanged: (v) => setState(() =>
+              _hours[day]!.text = v ? '11:00-22:00' : 'Closed')),
+        ]),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
@@ -329,9 +379,9 @@ class _StoreSettingsScreenState extends State<StoreSettingsScreen> {
               const Text('Opening hours',
                   style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
               const SizedBox(height: 4),
-              const Text('Format 11:00-22:00, overnight 11:00-02:00, or Closed'),
+              const Text('Tap Open / Close time. Close after midnight is OK, e.g. 2:00 AM.'),
               const SizedBox(height: 12),
-              for (final d in _days) _field(d, _hours[d]!),
+              for (final d in _days) _hoursRow(d),
               Card(
                 child: Column(
                   children: [
