@@ -228,9 +228,9 @@ class _StoreSettingsScreenState extends State<StoreSettingsScreen> {
     return Card(
       margin: const EdgeInsets.only(bottom: 8),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
         child: Row(children: [
-          SizedBox(width: 92, child: Text(day,
+          SizedBox(width: 84, child: Text(day,
               style: const TextStyle(fontWeight: FontWeight.w700))),
           if (!closed) ...[
             OutlinedButton(onPressed: () => _pickTime(day, true),
