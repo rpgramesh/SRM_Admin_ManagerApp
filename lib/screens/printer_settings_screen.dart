@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 
+import '../services/browser_print.dart';
 import '../services/order_analytics.dart';
 import '../services/receipt_printer.dart';
 
@@ -113,6 +114,47 @@ class _PrinterSettingsScreenState extends State<PrinterSettingsScreen> {
                 'Direct printing works from Admin on Android/Windows/Mac, '
                 'not from the web browser.',
               ),
+              const SizedBox(height: 16),
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text('HP / USB printer (browser print)',
+                          style: TextStyle(
+                              fontSize: 18, fontWeight: FontWeight.bold)),
+                      const SizedBox(height: 6),
+                      const Text(
+                          'For HP DeskJet USB printers: no IP address needed. '
+                          'Use the browser print button on a recent order below, '
+                          'then choose your HP printer in Chrome print dialog.'),
+                      const SizedBox(height: 12),
+                      ElevatedButton.icon(
+                        onPressed: () async {
+                          try {
+                            await browserPrintText(
+                              'Delhi Nights test receipt',
+                              'DELHI NIGHTS\n'
+                              'HP browser print test\n'
+                              '------------------------------------------\n'
+                              'Printer connected successfully.\n'
+                              'Thank you!',
+                            );
+                          } catch (e) {
+                            if (!context.mounted) return;
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(content: Text('Browser print failed: $e')),
+                            );
+                          }
+                        },
+                        icon: const Icon(Icons.print_outlined),
+                        label: const Text('Print HP test receipt'),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
               const SizedBox(height: 20),
               TextField(
                 controller: _ip,
@@ -222,7 +264,29 @@ class _PrinterSettingsScreenState extends State<PrinterSettingsScreen> {
                               '\$${OrderAnalytics.total(doc.data()).toStringAsFixed(2)} - '
                               'print: ${doc.data()['printStatus'] ?? 'not printed'}',
                             ),
-                            trailing: IconButton(
+                            trailing: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                IconButton(
+                                  tooltip: 'HP browser print',
+                                  icon: const Icon(Icons.local_printshop_outlined),
+                                  onPressed: () async {
+                                    try {
+                                      await browserPrintText(
+                                        'Delhi Nights receipt',
+                                        ReceiptPrinter.receiptText(
+                                            doc.id, doc.data()),
+                                      );
+                                    } catch (e) {
+                                      if (!context.mounted) return;
+                                      ScaffoldMessenger.of(context)
+                                          .showSnackBar(SnackBar(
+                                              content: Text(
+                                                  'Browser print failed: $e')));
+                                    }
+                                  },
+                                ),
+                                IconButton(
                               tooltip: 'Print receipt with QR + barcode',
                               icon: const Icon(Icons.print_outlined),
                               onPressed: _busy
@@ -246,6 +310,8 @@ class _PrinterSettingsScreenState extends State<PrinterSettingsScreen> {
                                         },
                                         'Receipt sent',
                                       ),
+                                ),
+                              ],
                             ),
                           ),
                         ),
