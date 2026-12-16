@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:qr_flutter/qr_flutter.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 class ReservationsScreen extends StatefulWidget {
   const ReservationsScreen({super.key});
@@ -163,7 +164,7 @@ class _ReservationsScreenState extends State<ReservationsScreen> {
                 final status = (d['status'] ?? 'pending').toString();
                 final items = (d['items'] as List?) ?? const [];
                 final total = (d['itemsTotal'] as num?)?.toDouble() ?? 0;
-                return Card(margin: const EdgeInsets.only(bottom: 12), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                return Card(color: Colors.white, elevation: 0, margin: const EdgeInsets.only(bottom: 12), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18), side: const BorderSide(color: Color(0xFFE7C7BE))),
                   child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Row(children: [
                       Expanded(child: Text('${d['customerName'] ?? 'Guest'} - Table ${d['tableNumber'] ?? '-'} for ${d['partySize'] ?? ''}',
@@ -173,10 +174,37 @@ class _ReservationsScreenState extends State<ReservationsScreen> {
                     ]),
                     const SizedBox(height: 4),
                     Text('📅 ${d['date'] ?? ''}   🕐 ${d['time'] ?? ''}   ⏱ ${d['durationMinutes'] ?? 90} min', style: const TextStyle(fontWeight: FontWeight.w700)),
-                    Text('📞 ${d['customerPhone'] ?? ''}   ✉️ ${d['customerEmail'] ?? ''}',
-                        style: const TextStyle(color: Color(0xFF735A52))),
-                    Text('💳 Payment: ${d['paymentMethod'] == 'pay_now' ? 'Paid online' : d['paymentMethod'] == 'cash' ? 'Pay by cash' : 'Pay at counter'} - ${(d['paymentStatus'] ?? 'unpaid').toString().toUpperCase()}',
-                        style: TextStyle(fontWeight: FontWeight.w800, color: d['paymentStatus'] == 'paid' ? Colors.green : Colors.orange)),
+                    const SizedBox(height: 6),
+                    Wrap(spacing: 14, children: [
+                      InkWell(
+                        onTap: () async {
+                          final phone = (d['customerPhone'] ?? '').toString().replaceAll(' ', '');
+                          if (phone.isEmpty) return;
+                          final uri = Uri(scheme: 'tel', path: phone);
+                          if (await canLaunchUrl(uri)) await launchUrl(uri);
+                        },
+                        child: Text('📞 ${d['customerPhone'] ?? ''}',
+                            style: const TextStyle(color: Color(0xFFB63D12), fontWeight: FontWeight.w800,
+                                decoration: TextDecoration.underline)),
+                      ),
+                      InkWell(
+                        onTap: () async {
+                          final email = (d['customerEmail'] ?? '').toString();
+                          if (email.isEmpty) return;
+                          final uri = Uri(scheme: 'mailto', path: email);
+                          if (await canLaunchUrl(uri)) await launchUrl(uri);
+                        },
+                        child: Text('✉️ ${d['customerEmail'] ?? ''}',
+                            style: const TextStyle(color: Color(0xFF735A52), decoration: TextDecoration.underline)),
+                      ),
+                    ]),
+                    const SizedBox(height: 8),
+                    Container(width: double.infinity, padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                      decoration: BoxDecoration(
+                        color: d['paymentStatus'] == 'paid' ? const Color(0xFFE8F5E9) : const Color(0xFFFDECEA),
+                        borderRadius: BorderRadius.circular(10)),
+                      child: Text('💳 ${d['paymentMethod'] == 'pay_now' ? 'Paid online' : d['paymentMethod'] == 'cash' ? 'Pay by cash' : 'Pay at counter'} - ${(d['paymentStatus'] ?? 'unpaid').toString().toUpperCase()}',
+                        style: TextStyle(fontWeight: FontWeight.w800, color: d['paymentStatus'] == 'paid' ? Colors.green : Colors.red))),
                     if ((d['specialRequests'] ?? '').toString().isNotEmpty)
                       Text('📝 ${d['specialRequests']}', style: const TextStyle(color: Color(0xFF735A52))),
                     if (items.isNotEmpty) ...[
@@ -201,15 +229,19 @@ class _ReservationsScreenState extends State<ReservationsScreen> {
                       ]),
                     ],
                     const SizedBox(height: 10),
-                    Wrap(spacing: 8, children: [
-                      if (status == 'pending') ...[
-                        FilledButton(onPressed: () => _setStatus(doc, 'confirmed'), child: const Text('Confirm')),
-                        OutlinedButton(onPressed: () => _setStatus(doc, 'cancelled'),
-                            child: const Text('Cancel', style: TextStyle(color: Colors.red))),
-                      ],
-                      if (status == 'confirmed')
-                        FilledButton(onPressed: () => _setStatus(doc, 'completed'), child: const Text('Release Table')),
-                    ]),
+                    if (status == 'pending')
+                      Row(children: [
+                        Expanded(child: FilledButton(
+                          style: FilledButton.styleFrom(backgroundColor: const Color(0xFF9A3412)),
+                          onPressed: () => _setStatus(doc, 'confirmed'), child: const Text('Confirm'))),
+                        const SizedBox(width: 10),
+                        Expanded(child: OutlinedButton(onPressed: () => _setStatus(doc, 'cancelled'),
+                            child: const Text('Cancel', style: TextStyle(color: Colors.red)))),
+                      ]),
+                    if (status == 'confirmed')
+                      SizedBox(width: double.infinity, child: FilledButton(
+                        style: FilledButton.styleFrom(backgroundColor: const Color(0xFF9A3412)),
+                        onPressed: () => _setStatus(doc, 'completed'), child: const Text('Release Table'))),
                   ])));
               });
           })),
