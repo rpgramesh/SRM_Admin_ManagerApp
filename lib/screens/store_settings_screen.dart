@@ -125,13 +125,13 @@ class _StoreSettingsScreenState extends State<StoreSettingsScreen> {
         'updatedAt': FieldValue.serverTimestamp(),
       }, SetOptions(merge: true));
       final storeMessages = {
-        'isOpen': value
+        'isOpen': value == true
             ? ('Delhi Nights is open', 'We are open and taking orders.')
             : ('Delhi Nights is closed', 'We are currently closed. See you soon.'),
-        'busyMode': value
+        'busyMode': value == true
             ? ('Kitchen is busy', 'Preparation may take a little longer than usual.')
             : ('Kitchen back to normal', 'Normal preparation times have resumed.'),
-        'holidayClosed': value
+        'holidayClosed': value == true
             ? ('Holiday closure', 'Delhi Nights is closed for a holiday.')
             : ('We are back', 'Holiday closure has ended.'),
       };
@@ -148,7 +148,7 @@ class _StoreSettingsScreenState extends State<StoreSettingsScreen> {
       }
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Saved: $field ${value ? 'ON' : 'OFF'}')),
+        SnackBar(content: Text('Saved: $field ${value is bool ? (value ? 'ON' : 'OFF') : value}')),
       );
     } catch (e) {
       if (!mounted) return;
