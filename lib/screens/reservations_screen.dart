@@ -88,9 +88,10 @@ class _ReservationsScreenState extends State<ReservationsScreen> {
   void _showTableQr(Object? number) {
     showDialog(context: context, builder: (context) => AlertDialog(
       title: Text('Table $number QR Code', textAlign: TextAlign.center),
-      content: Column(mainAxisSize: MainAxisSize.min, children: [
-        QrImageView(data: 'DELHINIGHTS_TABLE:$number', size: 240,
-            backgroundColor: Colors.white),
+      content: SizedBox(width: 280, child: Column(mainAxisSize: MainAxisSize.min, children: [
+        SizedBox(width: 240, height: 240, child: QrImageView(
+            data: 'DELHINIGHTS_TABLE:$number', size: 240,
+            backgroundColor: Colors.white)),
         const SizedBox(height: 12),
         Text('Delhi Nights - Table $number', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
         const Text('Scan with Delhi Nights app to book this table',
@@ -98,7 +99,7 @@ class _ReservationsScreenState extends State<ReservationsScreen> {
         const SizedBox(height: 8),
         const Text('Print this QR code and stick it on the table.',
             style: TextStyle(color: Colors.grey), textAlign: TextAlign.center),
-      ]),
+      ])),
       actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('Close'))],
     ));
   }
