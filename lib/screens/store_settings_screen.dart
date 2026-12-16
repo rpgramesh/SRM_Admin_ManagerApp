@@ -309,6 +309,8 @@ class _StoreSettingsScreenState extends State<StoreSettingsScreen> {
                       onChanged: (v) { setState(() => _busyMode = v); _autoSave('busyMode', v); },
                     ),
 
+                    // Delivery provider disabled for now; configure later.
+                    if (false) ...[
                     const SizedBox(height: 8),
                     DropdownButtonFormField<String>(
                       value: _deliveryProvider,
@@ -342,6 +344,7 @@ class _StoreSettingsScreenState extends State<StoreSettingsScreen> {
                       value: _doordashEnabled,
                       onChanged: (v) { setState(() => _doordashEnabled = v); _autoSave('doordashEnabled', v); },
                     )),
+                    ],
                     SwitchListTile(
                       title: const Text('Holiday closed'),
                       subtitle: const Text('Blocks checkout until turned off'),
@@ -374,7 +377,6 @@ class _StoreSettingsScreenState extends State<StoreSettingsScreen> {
               _field('Address', _address),
               _field('Phone', _phone, keyboard: TextInputType.phone),
               _field('Pickup instructions', _pickup, maxLines: 2),
-              _field('Delivery instructions', _delivery, maxLines: 2),
               const SizedBox(height: 8),
               const Text('Opening hours',
                   style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
