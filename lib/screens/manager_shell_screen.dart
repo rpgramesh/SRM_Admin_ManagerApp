@@ -15,6 +15,7 @@ import 'marketing_screen.dart';
 import 'performance_screen.dart';
 import 'printer_settings_screen.dart';
 import 'notifications_screen.dart';
+import 'reservations_screen.dart';
 import '../services/receipt_printer.dart';
 import 'reports_screen.dart';
 
@@ -124,6 +125,7 @@ class _ManagerShellScreenState extends State<ManagerShellScreen> {
   static const _items = <_NavItem>[
     _NavItem(Icons.home_outlined, 'Home'),
     _NavItem(Icons.receipt_long_outlined, 'Orders'),
+    _NavItem(Icons.event_seat_outlined, 'Reservations'),
     _NavItem(Icons.soup_kitchen_outlined, 'Kitchen'),
     _NavItem(Icons.restaurant_menu_outlined, 'Menu'),
     _NavItem(Icons.storefront_outlined, 'Store'),
@@ -144,24 +146,26 @@ class _ManagerShellScreenState extends State<ManagerShellScreen> {
       case 1:
         return const OrderManagementScreen();
       case 2:
-        return const KitchenOrderScreen();
+        return const ReservationsScreen();
       case 3:
-        return const MenuControlScreen();
+        return const KitchenOrderScreen();
       case 4:
-        return const StoreSettingsScreen();
-      case 10:
-        return const AdminAppScreen();
-      case 11:
-        return const PrinterSettingsScreen();
-      case 12:
-        return const AdminNotificationsScreen();
+        return const MenuControlScreen();
       case 5:
-        return const PerformanceScreen();
+        return const StoreSettingsScreen();
+      case 11:
+        return const AdminAppScreen();
+      case 12:
+        return const PrinterSettingsScreen();
+      case 13:
+        return const AdminNotificationsScreen();
       case 6:
-        return const CustomersScreen();
+        return const PerformanceScreen();
       case 7:
+        return const CustomersScreen();
+      case 8:
         return const MarketingScreen();
-      case 9:
+      case 10:
         return const ReportsScreen();
       default:
         return _ComingSoonPage(
