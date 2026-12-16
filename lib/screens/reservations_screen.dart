@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:qr_flutter/qr_flutter.dart';
 
 class ReservationsScreen extends StatefulWidget {
   const ReservationsScreen({super.key});
@@ -84,6 +85,24 @@ class _ReservationsScreenState extends State<ReservationsScreen> {
     }
   }
 
+  void _showTableQr(Object? number) {
+    showDialog(context: context, builder: (context) => AlertDialog(
+      title: Text('Table $number QR Code', textAlign: TextAlign.center),
+      content: Column(mainAxisSize: MainAxisSize.min, children: [
+        QrImageView(data: 'DELHINIGHTS_TABLE:$number', size: 240,
+            backgroundColor: Colors.white),
+        const SizedBox(height: 12),
+        Text('Delhi Nights - Table $number', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
+        const Text('Scan with Delhi Nights app to book this table',
+            textAlign: TextAlign.center),
+        const SizedBox(height: 8),
+        const Text('Print this QR code and stick it on the table.',
+            style: TextStyle(color: Colors.grey), textAlign: TextAlign.center),
+      ]),
+      actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('Close'))],
+    ));
+  }
+
   Widget _manageTables() {
     return Card(margin: const EdgeInsets.fromLTRB(16, 0, 16, 8),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
@@ -102,7 +121,11 @@ class _ReservationsScreenState extends State<ReservationsScreen> {
                 final data = d.data();
                 return ListTile(dense: true,
                   title: Text('Table ${data['number']} - ${data['capacity']} people${data['active'] == false ? ' (inactive)' : ''}'),
-                  trailing: const Icon(Icons.edit_outlined),
+                  trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+                    IconButton(icon: const Icon(Icons.qr_code_2), tooltip: 'Table QR code',
+                        onPressed: () => _showTableQr(data['number'])),
+                    const Icon(Icons.edit_outlined),
+                  ]),
                   onTap: () => _editTable(d));
               }).toList());
             }),
