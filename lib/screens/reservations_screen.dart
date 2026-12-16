@@ -13,6 +13,12 @@ class _ReservationsScreenState extends State<ReservationsScreen> {
   Future<void> _setStatus(DocumentSnapshot<Map<String, dynamic>> doc, String status) async {
     final data = doc.data() ?? const <String, dynamic>{};
     await doc.reference.update({'status': status, 'updatedAt': FieldValue.serverTimestamp()});
+    if (status == 'completed' || status == 'cancelled') {
+      final lockId = data['tableLockId'];
+      if (lockId is String && lockId.isNotEmpty) {
+        try { await FirebaseFirestore.instance.collection('tableLocks').doc(lockId).delete(); } catch (_) {}
+      }
+    }
     final userId = data['userId'];
     if (userId is String && userId.isNotEmpty) {
       try {
@@ -75,7 +81,7 @@ class _ReservationsScreenState extends State<ReservationsScreen> {
                           backgroundColor: _statusColor(status), visualDensity: VisualDensity.compact),
                     ]),
                     const SizedBox(height: 4),
-                    Text('📅 ${d['date'] ?? ''}   🕐 ${d['time'] ?? ''}', style: const TextStyle(fontWeight: FontWeight.w700)),
+                    Text('📅 ${d['date'] ?? ''}   🕐 ${d['time'] ?? ''}   ⏱ ${d['durationMinutes'] ?? 90} min', style: const TextStyle(fontWeight: FontWeight.w700)),
                     Text('📞 ${d['customerPhone'] ?? ''}   ✉️ ${d['customerEmail'] ?? ''}',
                         style: const TextStyle(color: Color(0xFF735A52))),
                     if ((d['specialRequests'] ?? '').toString().isNotEmpty)
@@ -99,8 +105,8 @@ class _ReservationsScreenState extends State<ReservationsScreen> {
                     Wrap(spacing: 8, children: [
                       if (status != 'confirmed')
                         FilledButton(onPressed: () => _setStatus(doc, 'confirmed'), child: const Text('Confirm')),
-                      if (status == 'confirmed')
-                        FilledButton(onPressed: () => _setStatus(doc, 'completed'), child: const Text('Completed')),
+                      if (status == 'confirmed' || status == 'pending')
+                        FilledButton(onPressed: () => _setStatus(doc, 'completed'), child: const Text('Release Table')),
                       if (status != 'cancelled')
                         OutlinedButton(onPressed: () => _setStatus(doc, 'cancelled'),
                             child: const Text('Cancel', style: TextStyle(color: Colors.red))),
