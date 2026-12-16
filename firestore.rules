@@ -111,12 +111,15 @@ service cloud.firestore {
       // Customer creates own earn/redeem record tied to a paid order.
       allow create: if request.auth != null
         && request.auth.uid == request.resource.data.userId
-        && request.resource.data.orderId is string
+        && ((request.resource.data.source == 'referral'
+            && (request.resource.data.points == 100
+              || request.resource.data.points == 200))
+          || (request.resource.data.orderId is string
         && get(/databases/$(database)/documents/orders/$(request.resource.data.orderId)).data.userId == request.auth.uid
         && get(/databases/$(database)/documents/orders/$(request.resource.data.orderId)).data.paymentStatus == 'succeeded'
         && (request.resource.data.points == -200
           || (request.resource.data.points > 0
-            && request.resource.data.points <= get(/databases/$(database)/documents/orders/$(request.resource.data.orderId)).data.subtotal));
+            && request.resource.data.points <= get(/databases/$(database)/documents/orders/$(request.resource.data.orderId)).data.subtotal)));
       allow update, delete: if isManager();
     }
 
@@ -202,6 +205,22 @@ service cloud.firestore {
         && request.resource.data.rating >= 1
         && request.resource.data.rating <= 5;
       allow update, delete: if isManager();
+    }
+
+    match /referrals/{friendId} {
+      allow read: if isStaff()
+        || (request.auth != null
+          && (request.auth.uid == friendId
+            || request.auth.uid == resource.data.referrerId));
+      allow create: if request.auth != null
+        && request.auth.uid == friendId
+        && request.resource.data.friendId == friendId
+        && request.resource.data.referrerId != friendId;
+      allow update: if isStaff()
+        || (request.auth != null
+          && (request.auth.uid == friendId
+            || request.auth.uid == resource.data.referrerId));
+      allow delete: if isManager();
     }
 
     // Default deny everything else
