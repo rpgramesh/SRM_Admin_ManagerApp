@@ -40,6 +40,7 @@ class _StoreSettingsScreenState extends State<StoreSettingsScreen> {
 
   bool _isOpen = true;
   bool _busyMode = false;
+  String _deliveryProvider = 'auto';
   bool _holidayClosed = false;
   bool _specialRequests = true;
   bool _allergyRequests = true;
@@ -62,6 +63,7 @@ class _StoreSettingsScreenState extends State<StoreSettingsScreen> {
     _holidayNote.text = data['holidayNote']?.toString() ?? '';
     _isOpen = data['isOpen'] != false;
     _busyMode = data['busyMode'] == true;
+    _deliveryProvider = data['deliveryProvider']?.toString() ?? 'auto';
     _holidayClosed = data['holidayClosed'] == true;
     _specialRequests = data['specialRequestsEnabled'] != false;
     _allergyRequests = data['allergyRequestsEnabled'] != false;
@@ -250,7 +252,20 @@ class _StoreSettingsScreenState extends State<StoreSettingsScreen> {
                       value: _busyMode,
                       onChanged: (v) { setState(() => _busyMode = v); _autoSave('busyMode', v); },
                     ),
-                    SwitchListTile(
+
+                    const SizedBox(height: 8),
+                    DropdownButtonFormField<String>(
+                      value: _deliveryProvider,
+                      decoration: const InputDecoration(labelText: 'Delivery provider',
+                          helperText: 'Auto: own driver first, Uber courier if driver unavailable'),
+                      items: const [
+                        DropdownMenuItem(value: 'auto', child: Text('Auto (Own driver, else Uber)')),
+                        DropdownMenuItem(value: 'own', child: Text('Own driver only')),
+                        DropdownMenuItem(value: 'uber', child: Text('Uber courier only')),
+                      ],
+                      onChanged: (v) { if (v == null) return;
+                        setState(() => _deliveryProvider = v); _autoSave('deliveryProvider', v); },
+                    ),                    SwitchListTile(
                       title: const Text('Holiday closed'),
                       subtitle: const Text('Blocks checkout until turned off'),
                       value: _holidayClosed,
