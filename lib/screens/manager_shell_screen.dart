@@ -142,7 +142,7 @@ class _ManagerShellScreenState extends State<ManagerShellScreen> {
   Widget _page() {
     switch (_index) {
       case 0:
-        return _HomePage(onOpenOrders: () => setState(() => _index = 1));
+        return _HomePage(onOpenOrders: () => setState(() => _index = 1), onOpenReservations: () => setState(() => _index = 2));
       case 1:
         return const OrderManagementScreen();
       case 2:
@@ -315,7 +315,8 @@ class _ComingSoonPage extends StatelessWidget {
 
 class _HomePage extends StatelessWidget {
   final VoidCallback onOpenOrders;
-  const _HomePage({required this.onOpenOrders});
+  final VoidCallback onOpenReservations;
+  const _HomePage({required this.onOpenOrders, required this.onOpenReservations});
 
   bool _isPaid(Map<String, dynamic> data) {
     final payment = data['paymentStatus']?.toString();
@@ -391,6 +392,36 @@ class _HomePage extends StatelessWidget {
                   _StatCard('Pending', '$pending'),
                   _StatCard('Preparing', '$preparing'),
                 ],
+              ),
+
+              const SizedBox(height: 16),
+              StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+                stream: FirebaseFirestore.instance.collection('reservations')
+                    .where('date', isEqualTo: '${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}')
+                    .snapshots(),
+                builder: (context, resSnap) {
+                  final docs = resSnap.data?.docs ?? const [];
+                  final active = docs.where((d) {
+                    final st = (d.data()['status'] ?? 'pending').toString();
+                    return st == 'pending' || st == 'confirmed';
+                  }).toList();
+                  final pendingRes = active.where((d) => (d.data()['status'] ?? 'pending') == 'pending').length;
+                  return Card(
+                    color: pendingRes > 0 ? const Color(0xFFFFF3E0) : const Color(0xFFE8F5E9),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                    child: ListTile(
+                      leading: const Text('🪑', style: TextStyle(fontSize: 26)),
+                      title: Text('Today Reservations: ${active.length}',
+                          style: const TextStyle(fontWeight: FontWeight.w900)),
+                      subtitle: Text(pendingRes > 0
+                          ? '$pendingRes new reservation(s) need confirmation'
+                          : 'No pending reservations. Tap to view tables and pre-orders.'),
+                      trailing: FilledButton(onPressed: onOpenReservations,
+                          child: const Text('Open Reservations')),
+                      onTap: onOpenReservations,
+                    ),
+                  );
+                },
               ),
               const SizedBox(height: 24),
               if (pending > 0)
