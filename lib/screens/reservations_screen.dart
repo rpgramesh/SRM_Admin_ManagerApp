@@ -45,6 +45,72 @@ class _ReservationsScreenState extends State<ReservationsScreen> {
         _ => Colors.orange,
       };
 
+
+  Future<void> _editTable([DocumentSnapshot<Map<String, dynamic>>? doc]) async {
+    final data = doc?.data() ?? const <String, dynamic>{};
+    final numberCtrl = TextEditingController(text: '${data['number'] ?? ''}');
+    final capacityCtrl = TextEditingController(text: '${data['capacity'] ?? 4}');
+    bool active = data['active'] != false;
+    final ok = await showDialog<bool>(context: context, builder: (context) =>
+      StatefulBuilder(builder: (context, setLocal) => AlertDialog(
+        title: Text(doc == null ? 'Add Table' : 'Edit Table'),
+        content: Column(mainAxisSize: MainAxisSize.min, children: [
+          TextField(controller: numberCtrl, keyboardType: TextInputType.number,
+              decoration: const InputDecoration(labelText: 'Table number')),
+          TextField(controller: capacityCtrl, keyboardType: TextInputType.number,
+              decoration: const InputDecoration(labelText: 'Capacity (people)')),
+          SwitchListTile(title: const Text('Active'), value: active,
+              onChanged: (v) => setLocal(() => active = v)),
+        ]),
+        actions: [
+          if (doc != null) TextButton(onPressed: () async {
+            await doc.reference.delete();
+            if (context.mounted) Navigator.pop(context, false);
+          }, child: const Text('Delete', style: TextStyle(color: Colors.red))),
+          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
+          FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Save')),
+        ])));
+    if (ok != true) return;
+    final number = int.tryParse(numberCtrl.text.trim());
+    final capacity = int.tryParse(capacityCtrl.text.trim());
+    if (number == null || capacity == null || capacity < 1) return;
+    final col = FirebaseFirestore.instance.collection('restaurantTables');
+    if (doc == null) {
+      await col.doc('table$number').set({'number': number, 'capacity': capacity, 'active': active,
+          'updatedAt': FieldValue.serverTimestamp()});
+    } else {
+      await doc.reference.update({'number': number, 'capacity': capacity, 'active': active,
+          'updatedAt': FieldValue.serverTimestamp()});
+    }
+  }
+
+  Widget _manageTables() {
+    return Card(margin: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      child: ExpansionTile(title: const Text('Manage Tables', style: TextStyle(fontWeight: FontWeight.w800)),
+        subtitle: const Text('Add tables and set capacity. Customer app updates automatically.'),
+        children: [
+          StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+            stream: FirebaseFirestore.instance.collection('restaurantTables').orderBy('number').snapshots(),
+            builder: (context, snap) {
+              final docs = snap.data?.docs ?? const [];
+              if (docs.isEmpty) {
+                return const Padding(padding: EdgeInsets.all(12),
+                  child: Text('No tables configured yet. Customer app is using default 10 tables. Add your real tables below.'));
+              }
+              return Column(children: docs.map((d) {
+                final data = d.data();
+                return ListTile(dense: true,
+                  title: Text('Table ${data['number']} - ${data['capacity']} people${data['active'] == false ? ' (inactive)' : ''}'),
+                  trailing: const Icon(Icons.edit_outlined),
+                  onTap: () => _editTable(d));
+              }).toList());
+            }),
+          Padding(padding: const EdgeInsets.all(12), child: FilledButton.icon(
+              onPressed: () => _editTable(), icon: const Icon(Icons.add), label: const Text('Add Table'))),
+        ]));
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -52,6 +118,7 @@ class _ReservationsScreenState extends State<ReservationsScreen> {
       appBar: AppBar(backgroundColor: Colors.transparent, elevation: 0,
           title: const Text('Reservations', style: TextStyle(fontWeight: FontWeight.w800, color: Color(0xFF30221E)))),
       body: Column(children: [
+        _manageTables(),
         SingleChildScrollView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
           child: Row(children: ['all', 'pending', 'confirmed', 'completed', 'cancelled'].map((f) =>
             Padding(padding: const EdgeInsets.only(right: 8), child: ChoiceChip(

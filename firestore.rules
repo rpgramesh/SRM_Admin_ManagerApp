@@ -270,6 +270,11 @@ service cloud.firestore {
       allow update, delete: if isManager();
     }
 
+    match /restaurantTables/{tableId} {
+      allow read: if true;
+      allow write: if isManager();
+    }
+
     match /{document=**} {
       allow read, write: if false;
     }
