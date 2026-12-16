@@ -228,7 +228,7 @@ class _ManagerShellScreenState extends State<ManagerShellScreen> {
                 itemCount: _items.length,
                 itemBuilder: (context, i) {
                   final selected = i == _index;
-                  return ListTile(
+                  return Material(color: Colors.transparent, child: ListTile(
                     leading: Icon(
                       _items[i].icon,
                       color: selected ? Colors.white : Colors.white70,
@@ -250,20 +250,20 @@ class _ManagerShellScreenState extends State<ManagerShellScreen> {
                       setState(() => _index = i);
                       if (!wide) Navigator.of(context).pop();
                     },
-                  );
+                  ));
                 },
                   );
                 },
               ),
             ),
-            ListTile(
+            Material(color: Colors.transparent, child: ListTile(
               leading: const Icon(Icons.logout, color: Colors.white70),
               title: const Text(
                 'Sign out',
                 style: TextStyle(color: Colors.white70),
               ),
               onTap: () => context.read<AuthProvider>().signOut(),
-            ),
+            )),
           ],
         ),
       ),
