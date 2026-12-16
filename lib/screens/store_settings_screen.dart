@@ -116,7 +116,7 @@ class _StoreSettingsScreenState extends State<StoreSettingsScreen> {
   }
 
 
-  Future<void> _autoSave(String field, bool value) async {
+  Future<void> _autoSave(String field, Object value) async {
     try {
       await _doc.set({
         field: value,
