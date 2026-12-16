@@ -84,6 +84,8 @@ class _ReservationsScreenState extends State<ReservationsScreen> {
                     Text('📅 ${d['date'] ?? ''}   🕐 ${d['time'] ?? ''}   ⏱ ${d['durationMinutes'] ?? 90} min', style: const TextStyle(fontWeight: FontWeight.w700)),
                     Text('📞 ${d['customerPhone'] ?? ''}   ✉️ ${d['customerEmail'] ?? ''}',
                         style: const TextStyle(color: Color(0xFF735A52))),
+                    Text('💳 Payment: ${d['paymentMethod'] == 'pay_now' ? 'Paid online' : d['paymentMethod'] == 'cash' ? 'Pay by cash' : 'Pay at counter'} - ${(d['paymentStatus'] ?? 'unpaid').toString().toUpperCase()}',
+                        style: TextStyle(fontWeight: FontWeight.w800, color: d['paymentStatus'] == 'paid' ? Colors.green : Colors.orange)),
                     if ((d['specialRequests'] ?? '').toString().isNotEmpty)
                       Text('📝 ${d['specialRequests']}', style: const TextStyle(color: Color(0xFF735A52))),
                     if (items.isNotEmpty) ...[
