@@ -12,6 +12,26 @@ class ReservationsScreen extends StatefulWidget {
 class _ReservationsScreenState extends State<ReservationsScreen> {
   String _filter = 'all';
 
+  Future<void> _releaseTable(DocumentSnapshot<Map<String, dynamic>> doc) async {
+    final data = doc.data() ?? const <String, dynamic>{};
+    if (data['paymentStatus'] == 'paid') {
+      await _setStatus(doc, 'completed');
+      return;
+    }
+    final method = await showDialog<String>(context: context, builder: (context) => AlertDialog(
+      title: const Text('Release Table - Payment'),
+      content: Text('Payable total A\$${((data['payableTotal'] as num?)?.toDouble() ?? 0).toStringAsFixed(2)}.\nHow did the customer pay?'),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+        OutlinedButton(onPressed: () => Navigator.pop(context, 'cash'), child: const Text('Paid by Cash')),
+        FilledButton(onPressed: () => Navigator.pop(context, 'counter'), child: const Text('Paid by Counter')),
+      ]));
+    if (method == null) return;
+    await doc.reference.update({'paymentMethod': method, 'paymentStatus': 'paid',
+        'paidAt': FieldValue.serverTimestamp()});
+    await _setStatus(doc, 'completed');
+  }
+
   Future<void> _setStatus(DocumentSnapshot<Map<String, dynamic>> doc, String status) async {
     final data = doc.data() ?? const <String, dynamic>{};
     await doc.reference.update({'status': status, 'updatedAt': FieldValue.serverTimestamp()});
@@ -241,7 +261,7 @@ class _ReservationsScreenState extends State<ReservationsScreen> {
                     if (status == 'confirmed')
                       SizedBox(width: double.infinity, child: FilledButton(
                         style: FilledButton.styleFrom(backgroundColor: const Color(0xFF9A3412)),
-                        onPressed: () => _setStatus(doc, 'completed'), child: const Text('Release Table'))),
+                        onPressed: () => _releaseTable(doc), child: const Text('Release Table'))),
                   ])));
               });
           })),
