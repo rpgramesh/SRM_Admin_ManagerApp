@@ -27,6 +27,12 @@ class Order {
   final String? tableNumber;
   final String? paymentStatus;
   final String? orderStage;
+  final double? subtotal;
+  final double? deliveryFee;
+  final double? tax;
+  final double discount;
+  final String promoCode;
+  final double memberMoneyDiscount;
 
   Order({
     required this.id,
@@ -44,6 +50,12 @@ class Order {
     this.tableNumber,
     this.paymentStatus,
     this.orderStage,
+    this.subtotal,
+    this.deliveryFee,
+    this.tax,
+    this.discount = 0,
+    this.promoCode = '',
+    this.memberMoneyDiscount = 0,
   });
 
   /// True once checkout payment succeeded (legacy orders may have no
@@ -74,6 +86,13 @@ class Order {
       tableNumber: data['tableNumber']?.toString(),
       paymentStatus: data['paymentStatus']?.toString(),
       orderStage: data['orderStage']?.toString(),
+      subtotal: (data['subtotal'] as num?)?.toDouble(),
+      deliveryFee: (data['deliveryFee'] as num?)?.toDouble(),
+      tax: (data['tax'] as num?)?.toDouble(),
+      discount: (data['discount'] as num?)?.toDouble() ?? 0,
+      promoCode: data['promoCode']?.toString() ?? '',
+      memberMoneyDiscount:
+          (data['memberMoneyDiscount'] as num?)?.toDouble() ?? 0,
     );
   }
 
@@ -94,6 +113,12 @@ class Order {
       'tableNumber': tableNumber,
       'paymentStatus': paymentStatus,
       'orderStage': orderStage,
+      'subtotal': subtotal,
+      'deliveryFee': deliveryFee,
+      'tax': tax,
+      'discount': discount,
+      'promoCode': promoCode,
+      'memberMoneyDiscount': memberMoneyDiscount,
     };
   }
 
@@ -110,6 +135,15 @@ class Order {
     DateTime? readyTime,
     DateTime? pickupTime,
     DateTime? deliveryTime,
+    String? tableNumber,
+    String? paymentStatus,
+    String? orderStage,
+    double? subtotal,
+    double? deliveryFee,
+    double? tax,
+    double? discount,
+    String? promoCode,
+    double? memberMoneyDiscount,
   }) {
     return Order(
       id: id ?? this.id,
@@ -124,6 +158,15 @@ class Order {
       readyTime: readyTime ?? this.readyTime,
       pickupTime: pickupTime ?? this.pickupTime,
       deliveryTime: deliveryTime ?? this.deliveryTime,
+      tableNumber: tableNumber ?? this.tableNumber,
+      paymentStatus: paymentStatus ?? this.paymentStatus,
+      orderStage: orderStage ?? this.orderStage,
+      subtotal: subtotal ?? this.subtotal,
+      deliveryFee: deliveryFee ?? this.deliveryFee,
+      tax: tax ?? this.tax,
+      discount: discount ?? this.discount,
+      promoCode: promoCode ?? this.promoCode,
+      memberMoneyDiscount: memberMoneyDiscount ?? this.memberMoneyDiscount,
     );
   }
 }

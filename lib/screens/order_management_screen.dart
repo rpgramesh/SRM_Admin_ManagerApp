@@ -462,8 +462,21 @@ class _OrderDetailsDialogState extends State<OrderDetailsDialog> {
                   ),
                 )),
             const Divider(height: 20),
-            _buildDetailRow('Subtotal',
-                '\$${order.items.fold(0.0, (sum, item) => sum + item.price * item.quantity).toStringAsFixed(2)}'),
+            _buildDetailRow(
+                'Subtotal',
+                '\$${(order.subtotal ?? order.items.fold(0.0, (sum, item) => sum + item.price * item.quantity)).toStringAsFixed(2)}'),
+            if (order.deliveryFee != null)
+              _buildDetailRow('Delivery fee',
+                  '\$${order.deliveryFee!.toStringAsFixed(2)}'),
+            if (order.tax != null)
+              _buildDetailRow(
+                  'Tax', '\$${order.tax!.toStringAsFixed(2)}'),
+            if (order.discount > 0)
+              _buildDetailRow(
+                  order.promoCode.isEmpty
+                      ? 'Discount'
+                      : 'Discount (${order.promoCode})',
+                  '-\$${order.discount.toStringAsFixed(2)}'),
             _buildDetailRow(
                 'Total', '\$${order.totalAmount.toStringAsFixed(2)}',
                 isBold: true, largerFontSize: 18),
