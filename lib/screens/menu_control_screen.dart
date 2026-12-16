@@ -1,6 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
-import '../widgets/menu_management_widget.dart';
 
 /// Phase 2: Menu control (Uber Eats Manager style).
 ///
@@ -90,21 +89,52 @@ class _MenuControlScreenState extends State<MenuControlScreen> {
   }
 
   @override
-  Widget build(BuildContext context) {
-    return DefaultTabController(
-      length: 2,
-      child: Column(children: [
-        const TabBar(tabs: [
-          Tab(icon: Icon(Icons.toggle_on), text: 'Availability'),
-          Tab(icon: Icon(Icons.restaurant_menu), text: 'Menu Management'),
-        ]),
-        Expanded(child: TabBarView(children: [
-          _buildAvailability(),
-          const MenuManagementWidget(),
+
+  Future<void> _addItem() => _editItem(null, const {});
+
+  Future<void> _editItem(String? id, Map<String, dynamic> data) async {
+    final nameC = TextEditingController(text: data['name']?.toString() ?? '');
+    final catC = TextEditingController(text: data['category']?.toString() ?? 'Main Course');
+    final priceC = TextEditingController(text: ((data['price'] as num?)?.toDouble() ?? 0).toStringAsFixed(2));
+    final descC = TextEditingController(text: data['description']?.toString() ?? '');
+    final saved = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(id == null ? 'Add menu item' : 'Edit menu item'),
+        content: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
+          TextField(controller: nameC, decoration: const InputDecoration(labelText: 'Name')),
+          TextField(controller: catC, decoration: const InputDecoration(labelText: 'Category')),
+          TextField(controller: priceC, keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              decoration: const InputDecoration(labelText: 'Price (AUD)', prefixText: '\$')),
+          TextField(controller: descC, maxLines: 2, decoration: const InputDecoration(labelText: 'Description')),
         ])),
-      ]),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
+          if (id != null)
+            TextButton(onPressed: () async {
+              await _menu.doc(id).delete();
+              if (context.mounted) Navigator.pop(context, false);
+            }, child: const Text('Delete', style: TextStyle(color: Colors.red))),
+          ElevatedButton(onPressed: () => Navigator.pop(context, true), child: const Text('Save')),
+        ],
+      ),
     );
+    if (saved != true || nameC.text.trim().isEmpty) return;
+    final values = {
+      'name': nameC.text.trim(),
+      'category': catC.text.trim(),
+      'price': double.tryParse(priceC.text.trim()) ?? 0,
+      'description': descC.text.trim(),
+      'updatedAt': FieldValue.serverTimestamp(),
+    };
+    if (id == null) {
+      await _menu.add({...values, 'inStock': true, 'isAvailable': true, 'imageUrl': ''});
+    } else {
+      await _menu.doc(id).update(values);
+    }
   }
+
+  Widget build(BuildContext context) => _buildAvailability();
 
   Widget _buildAvailability() {
     return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
@@ -142,10 +172,12 @@ class _MenuControlScreenState extends State<MenuControlScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text(
-                    'Menu',
-                    style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold),
-                  ),
+                  Row(children: [
+                    const Expanded(child: Text('Menu',
+                        style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold))),
+                    FilledButton.icon(onPressed: _addItem,
+                        icon: const Icon(Icons.add), label: const Text('Add item')),
+                  ]),
                   const SizedBox(height: 4),
                   Text(
                     '${docs.length} items - $soldOut sold out - $missingPhoto missing photo',
@@ -181,19 +213,16 @@ class _MenuControlScreenState extends State<MenuControlScreen> {
                             data['isAvailable'] != false;
                         return Card(
                           child: ListTile(
-                            leading: imageUrl.startsWith('http')
-                                ? ClipRRect(
-                                    borderRadius: BorderRadius.circular(8),
-                                    child: Image.network(
-                                      imageUrl,
-                                      width: 52,
-                                      height: 52,
-                                      fit: BoxFit.cover,
-                                      errorBuilder: (_, __, ___) =>
-                                          const Icon(Icons.restaurant, size: 40),
-                                    ),
-                                  )
-                                : const Icon(Icons.restaurant, size: 40),
+                            leading: ClipRRect(
+                              borderRadius: BorderRadius.circular(8),
+                              child: imageUrl.startsWith('http')
+                                  ? Image.network(imageUrl, width: 56, height: 56, fit: BoxFit.cover,
+                                      errorBuilder: (_, __, ___) => const Icon(Icons.restaurant, size: 40))
+                                  : imageUrl.isNotEmpty
+                                      ? Image.asset(imageUrl, width: 56, height: 56, fit: BoxFit.cover,
+                                          errorBuilder: (_, __, ___) => const Icon(Icons.restaurant, size: 40))
+                                      : const Icon(Icons.restaurant, size: 40),
+                            ),
                             title: Text(name),
                             subtitle: Text(
                               '$category - \$${price.toStringAsFixed(2)}'
@@ -204,10 +233,10 @@ class _MenuControlScreenState extends State<MenuControlScreen> {
                               mainAxisSize: MainAxisSize.min,
                               children: [
                                 IconButton(
-                                  tooltip: 'Edit price',
+                                  tooltip: 'Edit item',
                                   icon: const Icon(Icons.edit_outlined),
                                   onPressed: () =>
-                                      _editPrice(doc.id, name, price),
+                                      _editItem(doc.id, data),
                                 ),
                                 Switch(
                                   value: available,
