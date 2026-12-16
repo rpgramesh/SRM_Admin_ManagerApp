@@ -272,7 +272,7 @@ class _StoreSettingsScreenState extends State<StoreSettingsScreen> {
                       ],
                       onChanged: (v) { if (v == null) return;
                         setState(() => _deliveryProvider = v); _autoSave('deliveryProvider', v); },
-                    ),                    SwitchListTile(
+                    ),
 
                     Material(color: Colors.transparent, child: SwitchListTile(
                       title: const Text('🛵 Own driver'),
@@ -291,7 +291,9 @@ class _StoreSettingsScreenState extends State<StoreSettingsScreen> {
                       subtitle: const Text('Needs DoorDash Drive account + API keys on server'),
                       value: _doordashEnabled,
                       onChanged: (v) { setState(() => _doordashEnabled = v); _autoSave('doordashEnabled', v); },
-                    )),                      title: const Text('Holiday closed'),
+                    )),
+                    SwitchListTile(
+                      title: const Text('Holiday closed'),
                       subtitle: const Text('Blocks checkout until turned off'),
                       value: _holidayClosed,
                       onChanged: (v) { setState(() => _holidayClosed = v); _autoSave('holidayClosed', v); },
