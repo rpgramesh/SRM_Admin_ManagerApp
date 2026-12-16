@@ -97,6 +97,7 @@ class _MenuControlScreenState extends State<MenuControlScreen> {
     final catC = TextEditingController(text: data['category']?.toString() ?? 'Main Course');
     final priceC = TextEditingController(text: ((data['price'] as num?)?.toDouble() ?? 0).toStringAsFixed(2));
     final descC = TextEditingController(text: data['description']?.toString() ?? '');
+    final imageC = TextEditingController(text: data['imageUrl']?.toString() ?? '');
     final saved = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
@@ -107,6 +108,9 @@ class _MenuControlScreenState extends State<MenuControlScreen> {
           TextField(controller: priceC, keyboardType: const TextInputType.numberWithOptions(decimal: true),
               decoration: const InputDecoration(labelText: 'Price (AUD)', prefixText: '\$')),
           TextField(controller: descC, maxLines: 2, decoration: const InputDecoration(labelText: 'Description')),
+          TextField(controller: imageC, decoration: const InputDecoration(
+              labelText: 'Image path / URL',
+              hintText: 'assets/images/aloo_puri.jpg or https://...')),
         ])),
         actions: [
           TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
@@ -125,10 +129,11 @@ class _MenuControlScreenState extends State<MenuControlScreen> {
       'category': catC.text.trim(),
       'price': double.tryParse(priceC.text.trim()) ?? 0,
       'description': descC.text.trim(),
+      'imageUrl': imageC.text.trim(),
       'updatedAt': FieldValue.serverTimestamp(),
     };
     if (id == null) {
-      await _menu.add({...values, 'inStock': true, 'isAvailable': true, 'imageUrl': ''});
+      await _menu.add({...values, 'inStock': true, 'isAvailable': true});
     } else {
       await _menu.doc(id).update(values);
     }
