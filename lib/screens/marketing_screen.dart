@@ -20,6 +20,7 @@ class _MarketingScreenState extends State<MarketingScreen> {
   final _value = TextEditingController(text: '10');
   final _minOrder = TextEditingController(text: '30');
   final _days = TextEditingController(text: '30');
+  final _usageLimit = TextEditingController(text: '1');
   String _type = 'percentage';
   String _audience = 'all';
   bool _saving = false;
@@ -69,7 +70,7 @@ class _MarketingScreenState extends State<MarketingScreen> {
         'expiryDate': Timestamp.fromDate(expiry),
         'startsAt': Timestamp.fromDate(now),
         'endsAt': Timestamp.fromDate(expiry),
-        'usageLimit': null,
+        'usageLimit': int.tryParse(_usageLimit.text.trim()) ?? 1,
         'usageCount': 0,
         'redeemedCount': 0,
         'applicableCategories': <String>[],
@@ -123,7 +124,7 @@ class _MarketingScreenState extends State<MarketingScreen> {
 
   @override
   void dispose() {
-    for (final c in [_code, _title, _value, _minOrder, _days]) {
+    for (final c in [_code, _title, _value, _minOrder, _days, _usageLimit]) {
       c.dispose();
     }
     super.dispose();
@@ -184,6 +185,8 @@ class _MarketingScreenState extends State<MarketingScreen> {
               ),
             ],
           ),
+          _field('Uses per customer (1 = once only)', _usageLimit,
+              keyboard: TextInputType.number),
           DropdownButtonFormField<String>(
             value: _audience,
             decoration: const InputDecoration(
