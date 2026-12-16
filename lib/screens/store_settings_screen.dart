@@ -329,7 +329,7 @@ class _StoreSettingsScreenState extends State<StoreSettingsScreen> {
               const Text('Opening hours',
                   style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
               const SizedBox(height: 4),
-              const Text('Format 11:00-22:00, or Closed'),
+              const Text('Format 11:00-22:00, overnight 11:00-02:00, or Closed'),
               const SizedBox(height: 12),
               for (final d in _days) _field(d, _hours[d]!),
               Card(
