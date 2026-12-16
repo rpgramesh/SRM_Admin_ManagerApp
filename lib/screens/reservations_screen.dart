@@ -189,9 +189,15 @@ class _ReservationsScreenState extends State<ReservationsScreen> {
                           Text('A\$${((it['total'] as num?)?.toDouble() ?? 0).toStringAsFixed(2)}'),
                         ]);
                       }),
+                      if (((d['promoDiscount'] as num?)?.toDouble() ?? 0) > 0)
+                        Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [Text('Discount (${d['promoCode']})'), Text('-A\$${((d['promoDiscount'] as num).toDouble()).toStringAsFixed(2)}')]),
+                      if (((d['memberMoneyDiscount'] as num?)?.toDouble() ?? 0) > 0)
+                        Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [const Text('Discount (Member money)'), Text('-A\$${((d['memberMoneyDiscount'] as num).toDouble()).toStringAsFixed(2)}')]),
+                      if (((d['giftCardDiscount'] as num?)?.toDouble() ?? 0) > 0)
+                        Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [const Text('Discount (Gift card)'), Text('-A\$${((d['giftCardDiscount'] as num).toDouble()).toStringAsFixed(2)}')]),
                       Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-                        const Text('Items total (pay at restaurant)', style: TextStyle(fontWeight: FontWeight.w800)),
-                        Text('A\$${total.toStringAsFixed(2)}', style: const TextStyle(fontWeight: FontWeight.w900, color: Color(0xFFB63D12))),
+                        const Text('Payable total', style: TextStyle(fontWeight: FontWeight.w800)),
+                        Text('A\$${((d['payableTotal'] as num?)?.toDouble() ?? total).toStringAsFixed(2)}', style: const TextStyle(fontWeight: FontWeight.w900, color: Color(0xFFB63D12))),
                       ]),
                     ],
                     const SizedBox(height: 10),

@@ -115,6 +115,13 @@ service cloud.firestore {
             && (request.resource.data.points == 100
               || request.resource.data.points == 200))
           || (request.resource.data.orderId is string
+        && exists(/databases/$(database)/documents/reservations/$(request.resource.data.orderId))
+        && get(/databases/$(database)/documents/reservations/$(request.resource.data.orderId)).data.userId == request.auth.uid
+        && (request.resource.data.points == -200
+          || (request.resource.data.points > 0
+            && get(/databases/$(database)/documents/reservations/$(request.resource.data.orderId)).data.paymentStatus == 'paid'
+            && request.resource.data.points <= get(/databases/$(database)/documents/reservations/$(request.resource.data.orderId)).data.itemsTotal)))
+          || (request.resource.data.orderId is string
         && get(/databases/$(database)/documents/orders/$(request.resource.data.orderId)).data.userId == request.auth.uid
         && get(/databases/$(database)/documents/orders/$(request.resource.data.orderId)).data.paymentStatus == 'succeeded'
         && (request.resource.data.points == -200
