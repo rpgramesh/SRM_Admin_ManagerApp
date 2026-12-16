@@ -21,6 +21,8 @@ class _MarketingScreenState extends State<MarketingScreen> {
   final _minOrder = TextEditingController(text: '30');
   final _days = TextEditingController(text: '30');
   final _usageLimit = TextEditingController(text: '1');
+  final _giftAmount = TextEditingController(text: '25');
+  String _lastGiftCode = '';
   String _type = 'percentage';
   String _audience = 'all';
   bool _saving = false;
@@ -107,6 +109,39 @@ class _MarketingScreenState extends State<MarketingScreen> {
     }
   }
 
+  Future<void> _createGiftCard() async {
+    final amount = double.tryParse(_giftAmount.text.trim()) ?? 0;
+    if (amount <= 0) return;
+    setState(() => _saving = true);
+    try {
+      final code =
+          'DN${DateTime.now().millisecondsSinceEpoch.toRadixString(36).toUpperCase()}';
+      await FirebaseFirestore.instance.collection('gift_cards').add({
+        'code': code,
+        'title': 'Delhi Nights Gift Card',
+        'balance': amount,
+        'initialBalance': amount,
+        'ownerId': '',
+        'expiresAt': Timestamp.fromDate(
+            DateTime.now().add(const Duration(days: 365))),
+        'createdAt': FieldValue.serverTimestamp(),
+        'updatedAt': FieldValue.serverTimestamp(),
+      });
+      setState(() => _lastGiftCode = code);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Gift card $code created: A\$$amount')),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Create gift card failed: $e')),
+      );
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
   Widget _field(String label, TextEditingController c,
       {TextInputType? keyboard}) {
     return Padding(
@@ -124,7 +159,7 @@ class _MarketingScreenState extends State<MarketingScreen> {
 
   @override
   void dispose() {
-    for (final c in [_code, _title, _value, _minOrder, _days, _usageLimit]) {
+    for (final c in [_code, _title, _value, _minOrder, _days, _usageLimit, _giftAmount]) {
       c.dispose();
     }
     super.dispose();
@@ -207,6 +242,30 @@ class _MarketingScreenState extends State<MarketingScreen> {
               child: Text(_saving ? 'Creating...' : 'Create active offer'),
             ),
           ),
+          const SizedBox(height: 24),
+          const Text(
+            'Create gift card',
+            style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+          ),
+          const SizedBox(height: 12),
+          _field('Gift card amount (\$)', _giftAmount,
+              keyboard: TextInputType.number),
+          SizedBox(
+            width: double.infinity,
+            child: ElevatedButton(
+              onPressed: _saving ? null : _createGiftCard,
+              child: const Text('Create gift card code'),
+            ),
+          ),
+          if (_lastGiftCode.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: 10),
+              child: SelectableText(
+                'New gift card code: $_lastGiftCode',
+                style: const TextStyle(
+                    fontSize: 18, fontWeight: FontWeight.bold),
+              ),
+            ),
           const SizedBox(height: 24),
           const Text(
             'Offers',

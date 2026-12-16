@@ -218,7 +218,14 @@ service cloud.firestore {
           && resource.data.ownerId == ''
           && request.resource.data.ownerId == request.auth.uid
           && request.resource.data.diff(resource.data).affectedKeys()
-            .hasOnly(['ownerId']));
+            .hasOnly(['ownerId']))
+        || (request.auth != null
+          && resource.data.ownerId == request.auth.uid
+          && request.resource.data.ownerId == request.auth.uid
+          && request.resource.data.balance >= 0
+          && request.resource.data.balance < resource.data.balance
+          && request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(['balance', 'lastOrderId', 'updatedAt']));
       allow delete: if isManager();
     }
 
