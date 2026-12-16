@@ -35,7 +35,7 @@ class _ReservationsScreenState extends State<ReservationsScreen> {
       } catch (_) {}
     }
     if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Reservation $status')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(status == 'completed' ? 'Table released' : status == 'confirmed' ? 'Reservation confirmed' : 'Reservation cancelled')));
     }
   }
 
@@ -150,7 +150,7 @@ class _ReservationsScreenState extends State<ReservationsScreen> {
               onSelected: (_) => setState(() => _filter = f)))).toList())),
         Expanded(child: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
           stream: FirebaseFirestore.instance.collection('reservations')
-              .orderBy('reservationAt', descending: false).snapshots(),
+              .orderBy('createdAt', descending: true).snapshots(),
           builder: (context, snap) {
             if (snap.hasError) return Center(child: Text('Could not load reservations: ${snap.error}'));
             if (!snap.hasData) return const Center(child: CircularProgressIndicator());
@@ -202,13 +202,13 @@ class _ReservationsScreenState extends State<ReservationsScreen> {
                     ],
                     const SizedBox(height: 10),
                     Wrap(spacing: 8, children: [
-                      if (status != 'confirmed')
+                      if (status == 'pending') ...[
                         FilledButton(onPressed: () => _setStatus(doc, 'confirmed'), child: const Text('Confirm')),
-                      if (status == 'confirmed' || status == 'pending')
-                        FilledButton(onPressed: () => _setStatus(doc, 'completed'), child: const Text('Release Table')),
-                      if (status != 'cancelled')
                         OutlinedButton(onPressed: () => _setStatus(doc, 'cancelled'),
                             child: const Text('Cancel', style: TextStyle(color: Colors.red))),
+                      ],
+                      if (status == 'confirmed')
+                        FilledButton(onPressed: () => _setStatus(doc, 'completed'), child: const Text('Release Table')),
                     ]),
                   ])));
               });
