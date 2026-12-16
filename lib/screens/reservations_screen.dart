@@ -69,7 +69,7 @@ class _ReservationsScreenState extends State<ReservationsScreen> {
                 return Card(margin: const EdgeInsets.only(bottom: 12), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                   child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Row(children: [
-                      Expanded(child: Text('${d['customerName'] ?? 'Guest'} - Table for ${d['partySize'] ?? ''}',
+                      Expanded(child: Text('${d['customerName'] ?? 'Guest'} - Table ${d['tableNumber'] ?? '-'} for ${d['partySize'] ?? ''}',
                           style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800))),
                       Chip(label: Text(status.toUpperCase(), style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w800)),
                           backgroundColor: _statusColor(status), visualDensity: VisualDensity.compact),

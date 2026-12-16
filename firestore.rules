@@ -265,6 +265,11 @@ service cloud.firestore {
       allow update, delete: if isManager();
     }
 
+    match /tableLocks/{lockId} {
+      allow read, create: if true;
+      allow update, delete: if isManager();
+    }
+
     match /{document=**} {
       allow read, write: if false;
     }
