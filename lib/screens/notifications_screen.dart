@@ -41,7 +41,7 @@ class AdminNotificationsScreen extends StatelessWidget {
               style: const TextStyle(fontSize: 28, fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 4),
-            const Text('New paid orders, reviews and customer activity.'),
+            const Text('New reservations, paid orders, reviews and customer activity.'),
             const SizedBox(height: 16),
             if (docs.isEmpty) const Text('No notifications yet.'),
             for (final doc in docs)
@@ -77,6 +77,8 @@ class AdminNotificationsScreen extends StatelessWidget {
     switch (type) {
       case 'new_order':
         return Icons.receipt_long_outlined;
+      case 'reservation':
+        return Icons.event_seat_outlined;
       case 'review':
         return Icons.star_outline;
       case 'reward_redeemed':

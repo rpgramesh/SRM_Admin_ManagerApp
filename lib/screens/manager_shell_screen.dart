@@ -187,6 +187,7 @@ class _ManagerShellScreenState extends State<ManagerShellScreen> {
   @override
   Widget build(BuildContext context) {
     final email = context.watch<AuthProvider>().user?.email ?? '';
+    final uid = context.watch<AuthProvider>().user?.uid ?? '';
     final wide = MediaQuery.of(context).size.width >= 900;
 
     final sidebar = Container(
@@ -216,7 +217,14 @@ class _ManagerShellScreenState extends State<ManagerShellScreen> {
               ),
             ),
             Expanded(
-              child: ListView.builder(
+              child: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+                stream: FirebaseFirestore.instance.collection('notifications')
+                    .where('audience', isEqualTo: 'admin').snapshots(),
+                builder: (context, notifSnap) {
+                  final unread = (notifSnap.data?.docs ?? const [])
+                      .where((d) => !((d.data()['readBy'] as List?) ?? []).contains(uid))
+                      .length;
+                  return ListView.builder(
                 itemCount: _items.length,
                 itemBuilder: (context, i) {
                   final selected = i == _index;
@@ -233,12 +241,17 @@ class _ManagerShellScreenState extends State<ManagerShellScreen> {
                             selected ? FontWeight.bold : FontWeight.normal,
                       ),
                     ),
+                    trailing: (_items[i].label == 'Notifications' && unread > 0)
+                        ? Badge(label: Text('$unread'))
+                        : null,
                     selected: selected,
                     selectedTileColor: const Color(0xFF2E7D32),
                     onTap: () {
                       setState(() => _index = i);
                       if (!wide) Navigator.of(context).pop();
                     },
+                  );
+                },
                   );
                 },
               ),
@@ -272,6 +285,23 @@ class _ManagerShellScreenState extends State<ManagerShellScreen> {
         title: Text('Delhi Nights Manager - ${_items[_index].label}'),
         backgroundColor: const Color(0xFF141414),
         foregroundColor: Colors.white,
+        actions: [
+          StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+            stream: FirebaseFirestore.instance.collection('notifications')
+                .where('audience', isEqualTo: 'admin').snapshots(),
+            builder: (context, notifSnap) {
+              final unread = (notifSnap.data?.docs ?? const [])
+                  .where((d) => !((d.data()['readBy'] as List?) ?? []).contains(uid))
+                  .length;
+              return IconButton(
+                tooltip: 'Notifications',
+                icon: Badge(isLabelVisible: unread > 0, label: Text('$unread'),
+                    child: const Icon(Icons.notifications_outlined)),
+                onPressed: () => setState(() => _index = 13),
+              );
+            },
+          ),
+        ],
       ),
       drawer: Drawer(child: sidebar),
       body: _page(),
