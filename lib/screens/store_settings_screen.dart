@@ -41,6 +41,9 @@ class _StoreSettingsScreenState extends State<StoreSettingsScreen> {
   bool _isOpen = true;
   bool _busyMode = false;
   String _deliveryProvider = 'auto';
+  bool _ownDriverEnabled = true;
+  bool _uberDriverEnabled = false;
+  bool _doordashEnabled = false;
   bool _holidayClosed = false;
   bool _specialRequests = true;
   bool _allergyRequests = true;
@@ -64,6 +67,9 @@ class _StoreSettingsScreenState extends State<StoreSettingsScreen> {
     _isOpen = data['isOpen'] != false;
     _busyMode = data['busyMode'] == true;
     _deliveryProvider = data['deliveryProvider']?.toString() ?? 'auto';
+    _ownDriverEnabled = data['ownDriverEnabled'] != false;
+    _uberDriverEnabled = data['uberDriverEnabled'] == true;
+    _doordashEnabled = data['doordashEnabled'] == true;
     _holidayClosed = data['holidayClosed'] == true;
     _specialRequests = data['specialRequestsEnabled'] != false;
     _allergyRequests = data['allergyRequestsEnabled'] != false;
@@ -262,11 +268,30 @@ class _StoreSettingsScreenState extends State<StoreSettingsScreen> {
                         DropdownMenuItem(value: 'auto', child: Text('Auto (Own driver, else Uber)')),
                         DropdownMenuItem(value: 'own', child: Text('Own driver only')),
                         DropdownMenuItem(value: 'uber', child: Text('Uber courier only')),
+                        DropdownMenuItem(value: 'doordash', child: Text('DoorDash courier only')),
                       ],
                       onChanged: (v) { if (v == null) return;
                         setState(() => _deliveryProvider = v); _autoSave('deliveryProvider', v); },
                     ),                    SwitchListTile(
-                      title: const Text('Holiday closed'),
+
+                    Material(color: Colors.transparent, child: SwitchListTile(
+                      title: const Text('🛵 Own driver'),
+                      subtitle: const Text('Restaurant delivery person'),
+                      value: _ownDriverEnabled,
+                      onChanged: (v) { setState(() => _ownDriverEnabled = v); _autoSave('ownDriverEnabled', v); },
+                    )),
+                    Material(color: Colors.transparent, child: SwitchListTile(
+                      title: const Text('🚗 Uber driver (Uber Direct)'),
+                      subtitle: const Text('Needs Uber Direct account + API keys on server'),
+                      value: _uberDriverEnabled,
+                      onChanged: (v) { setState(() => _uberDriverEnabled = v); _autoSave('uberDriverEnabled', v); },
+                    )),
+                    Material(color: Colors.transparent, child: SwitchListTile(
+                      title: const Text('🛍️ DoorDash driver (DoorDash Drive)'),
+                      subtitle: const Text('Needs DoorDash Drive account + API keys on server'),
+                      value: _doordashEnabled,
+                      onChanged: (v) { setState(() => _doordashEnabled = v); _autoSave('doordashEnabled', v); },
+                    )),                      title: const Text('Holiday closed'),
                       subtitle: const Text('Blocks checkout until turned off'),
                       value: _holidayClosed,
                       onChanged: (v) { setState(() => _holidayClosed = v); _autoSave('holidayClosed', v); },
