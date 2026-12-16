@@ -96,7 +96,7 @@ class _ReservationsScreenState extends State<ReservationsScreen> {
               final docs = snap.data?.docs ?? const [];
               if (docs.isEmpty) {
                 return const Padding(padding: EdgeInsets.all(12),
-                  child: Text('No tables configured yet. Customer app is using default 10 tables. Add your real tables below.'));
+                  child: Text('No tables configured yet. Customer cannot book a table until you add tables below.'));
               }
               return Column(children: docs.map((d) {
                 final data = d.data();
