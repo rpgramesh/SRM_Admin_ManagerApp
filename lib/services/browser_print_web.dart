@@ -5,7 +5,7 @@ Future<void> browserPrintText(String title, String text) async {
       .replaceAll('&', '&amp;')
       .replaceAll('<', '&lt;')
       .replaceAll('>', '&gt;');
-  final win = html.window.open('', '_blank') as html.Window?;
+  final dynamic win = html.window.open('', '_blank');
   if (win == null) {
     throw StateError('Popup blocked. Allow popups for Admin, then try again.');
   }
