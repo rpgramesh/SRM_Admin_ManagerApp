@@ -281,7 +281,20 @@ class _MenuControlScreenState extends State<MenuControlScreen> {
                             data['category']?.toString() ?? 'General';
                         final price =
                             (data['price'] as num?)?.toDouble() ?? 0;
-                        final imageUrl = data['imageUrl']?.toString() ?? '';
+                        final rawImageUrl = data['imageUrl']?.toString() ?? '';
+                        final imageUrl = rawImageUrl.isNotEmpty
+                            ? rawImageUrl
+                            : switch (category) {
+                                'Sweets' => 'assets/images/category_sweets.jpg',
+                                'Snacks' => 'assets/images/category_snacks.jpg',
+                                'Jumbo Packs' ||
+                                'Bulk Packs' =>
+                                  'assets/images/category_catering.jpg',
+                                'Tiffin Curries' ||
+                                'Tiffin Packs' =>
+                                  'assets/images/category_tiffin.jpg',
+                                _ => '',
+                              };
                         final available = data['inStock'] != false &&
                             data['isAvailable'] != false;
                         return Card(
@@ -300,7 +313,7 @@ class _MenuControlScreenState extends State<MenuControlScreen> {
                             subtitle: Text(
                               '$category - \$${price.toStringAsFixed(2)}'
                               '${available ? '' : ' - SOLD OUT'}'
-                              '${imageUrl.isEmpty ? ' - no photo' : ''}',
+                              '${rawImageUrl.isEmpty ? ' - category image' : ''}',
                             ),
                             trailing: Row(
                               mainAxisSize: MainAxisSize.min,
