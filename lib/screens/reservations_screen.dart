@@ -23,8 +23,7 @@ class _ReservationsScreenState extends State<ReservationsScreen> {
       content: Text('Payable total A\$${((data['payableTotal'] as num?)?.toDouble() ?? 0).toStringAsFixed(2)}.\nHow did the customer pay?'),
       actions: [
         TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
-        OutlinedButton(onPressed: () => Navigator.pop(context, 'cash'), child: const Text('Paid by Cash')),
-        FilledButton(onPressed: () => Navigator.pop(context, 'counter'), child: const Text('Paid by Counter')),
+        FilledButton(onPressed: () => Navigator.pop(context, 'counter'), child: const Text('Paid at Counter')),
       ]));
     if (method == null) return;
     await doc.reference.update({'paymentMethod': method, 'paymentStatus': 'paid',
