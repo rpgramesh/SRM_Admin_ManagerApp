@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
+import '../data/truganina_menu_import.dart';
 
 /// Phase 2: Menu control (Uber Eats Manager style).
 ///
@@ -14,9 +15,71 @@ class MenuControlScreen extends StatefulWidget {
 
 class _MenuControlScreenState extends State<MenuControlScreen> {
   String _query = '';
+  bool _importing = false;
 
   CollectionReference<Map<String, dynamic>> get _menu =>
       FirebaseFirestore.instance.collection('menuItems');
+
+
+  Future<void> _importTruganinaMenu() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Import Truganina menu?'),
+        content: Text(
+            'This adds/updates ${truganinaMenuImport.length} items from '
+            'delhinights.au in Menu. Existing sold-out switches are kept.'),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text('Cancel')),
+          FilledButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: const Text('Import')),
+        ],
+      ),
+    );
+    if (confirmed != true || _importing) return;
+    setState(() => _importing = true);
+    try {
+      final existing = await _menu.get();
+      final existingIds = existing.docs.map((d) => d.id).toSet();
+      final batch = FirebaseFirestore.instance.batch();
+      for (final item in truganinaMenuImport) {
+        final id = item['id'] as String;
+        final data = <String, dynamic>{
+          'name': item['name'],
+          'description': item['description'],
+          'price': item['price'],
+          'imageUrl': item['imageUrl'],
+          'category': item['category'],
+          'isVegetarian': item['isVegetarian'],
+          'isSpicy': false,
+          'isRecommended': false,
+          'hasOffer': false,
+          'variants': item['variants'],
+          'source': 'delhinights.au-truganina',
+          'updatedAt': FieldValue.serverTimestamp(),
+        };
+        if (!existingIds.contains(id)) {
+          data['inStock'] = true;
+          data['isAvailable'] = true;
+        }
+        batch.set(_menu.doc(id), data, SetOptions(merge: true));
+      }
+      await batch.commit();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(
+              'Imported ${truganinaMenuImport.length} Truganina menu items')));
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('Import failed: $e')));
+    } finally {
+      if (mounted) setState(() => _importing = false);
+    }
+  }
 
   Future<void> _setAvailable(String id, bool available) async {
     try {
@@ -180,6 +243,11 @@ class _MenuControlScreenState extends State<MenuControlScreen> {
                   Row(children: [
                     const Expanded(child: Text('Menu',
                         style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold))),
+                    OutlinedButton.icon(
+                        onPressed: _importing ? null : _importTruganinaMenu,
+                        icon: const Icon(Icons.download),
+                        label: Text(_importing ? 'Importing...' : 'Import Truganina')),
+                    const SizedBox(width: 8),
                     FilledButton.icon(onPressed: _addItem,
                         icon: const Icon(Icons.add), label: const Text('Add item')),
                   ]),
