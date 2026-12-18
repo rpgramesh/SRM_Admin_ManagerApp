@@ -49,7 +49,7 @@ class _ReservationsScreenState extends State<ReservationsScreen> {
     final h = totalSeconds ~/ 3600;
     final m = (totalSeconds % 3600) ~/ 60;
     final sec = totalSeconds % 60;
-    if (h > 0) return '${h}h ${m.toString().padLeft(2, '0')}m';
+    if (h > 0) return '${h}h ${m.toString().padLeft(2, '0')}m ${sec.toString().padLeft(2, '0')}s';
     return '${m.toString().padLeft(2, '0')}:${sec.toString().padLeft(2, '0')}';
   }
 
@@ -297,7 +297,7 @@ class _ReservationsScreenState extends State<ReservationsScreen> {
                 final status = (d['status'] ?? 'pending').toString();
                 final items = (d['items'] as List?) ?? const [];
                 final total = (d['itemsTotal'] as num?)?.toDouble() ?? 0;
-                return Card(color: Colors.white, elevation: 0, margin: const EdgeInsets.only(bottom: 12), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18), side: const BorderSide(color: Color(0xFFE7C7BE))),
+                return Card(color: Colors.white, elevation: 0, margin: const EdgeInsets.only(bottom: 12), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18), side: const BorderSide(color: Color(0xFFE3D5B8))),
                   child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Row(children: [
                       Expanded(child: Text('${d['customerName'] ?? 'Guest'} - Table ${d['tableNumber'] ?? '-'} for ${d['partySize'] ?? ''}',
@@ -318,7 +318,7 @@ class _ReservationsScreenState extends State<ReservationsScreen> {
                           if (await canLaunchUrl(uri)) await launchUrl(uri);
                         },
                         child: Text('📞 ${d['customerPhone'] ?? ''}',
-                            style: const TextStyle(color: Color(0xFFB63D12), fontWeight: FontWeight.w800,
+                            style: const TextStyle(color: Color(0xFF173D2A), fontWeight: FontWeight.w800,
                                 decoration: TextDecoration.underline)),
                       ),
                       InkWell(
@@ -359,22 +359,26 @@ class _ReservationsScreenState extends State<ReservationsScreen> {
                         Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [const Text('Discount (Gift card)'), Text('-A\$${((d['giftCardDiscount'] as num).toDouble()).toStringAsFixed(2)}')]),
                       Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
                         const Text('Payable total', style: TextStyle(fontWeight: FontWeight.w800)),
-                        Text('A\$${((d['payableTotal'] as num?)?.toDouble() ?? total).toStringAsFixed(2)}', style: const TextStyle(fontWeight: FontWeight.w900, color: Color(0xFFB63D12))),
+                        Text('A\$${((d['payableTotal'] as num?)?.toDouble() ?? total).toStringAsFixed(2)}', style: const TextStyle(fontWeight: FontWeight.w900, color: Color(0xFF173D2A))),
                       ]),
                     ],
                     const SizedBox(height: 10),
                     if (status == 'pending')
                       Row(children: [
                         Expanded(child: FilledButton(
-                          style: FilledButton.styleFrom(backgroundColor: const Color(0xFF9A3412)),
+                          style: FilledButton.styleFrom(backgroundColor: const Color(0xFF173D2A), foregroundColor: Colors.white, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999))),
                           onPressed: () => _setStatus(doc, 'confirmed'), child: const Text('Confirm'))),
                         const SizedBox(width: 10),
-                        Expanded(child: OutlinedButton(onPressed: () => _setStatus(doc, 'cancelled'),
-                            child: const Text('Cancel', style: TextStyle(color: Colors.red)))),
+                        Expanded(child: OutlinedButton(
+                            style: OutlinedButton.styleFrom(foregroundColor: Colors.red,
+                                side: const BorderSide(color: Color(0xFFE3D5B8)),
+                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999))),
+                            onPressed: () => _setStatus(doc, 'cancelled'),
+                            child: const Text('Cancel'))),
                       ]),
                     if (status == 'confirmed')
                       SizedBox(width: double.infinity, child: FilledButton(
-                        style: FilledButton.styleFrom(backgroundColor: const Color(0xFF9A3412)),
+                        style: FilledButton.styleFrom(backgroundColor: const Color(0xFF173D2A), foregroundColor: Colors.white, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999))),
                         onPressed: () => _releaseTable(doc), child: const Text('Release Table'))),
                   ])));
               });
