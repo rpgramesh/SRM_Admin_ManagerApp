@@ -166,6 +166,14 @@ class _PaymentsScreenState extends State<PaymentsScreen> {
             ]),
             const Text('Stripe balance, payouts, fees and refunds.',
                 style: TextStyle(color: Color(0xFF5F6F66))),
+            if (_data?['mode'] == 'test')
+              const Padding(
+                padding: EdgeInsets.only(top: 6),
+                child: Text('For Australian domestic fee testing, use Stripe AU test Visa '
+                    '4000 0003 6000 0006, any future expiry and CVC. '
+                    'Visa 4242 is treated as international for fees.',
+                    style: TextStyle(fontSize: 12, color: Color(0xFF5F6F66))),
+              ),
             const SizedBox(height: 16),
             Wrap(spacing: 8, children: [
               for (final e in {'today': 'Today', '7d': 'Last 7 days', 'month': 'This month'}.entries)
@@ -204,7 +212,8 @@ class _PaymentsScreenState extends State<PaymentsScreen> {
                   ListTile(
                     contentPadding: EdgeInsets.zero,
                     leading: const Icon(Icons.credit_card, color: Color(0xFF173D2A)),
-                    title: Text('${_money(c['amount'] as num)} \u00b7 ${c['brand']} \u2022\u2022\u2022\u2022 ${c['last4']}',
+                    title: Text('${_money(c['amount'] as num)} \u00b7 ${c['brand']} \u2022\u2022\u2022\u2022 ${c['last4']}'
+                        '${(c['country'] ?? '').toString().isNotEmpty ? ' \u00b7 ${c['country'] == 'AU' ? 'Australian card' : 'International card (${c['country']})'}' : ''}',
                         style: const TextStyle(fontWeight: FontWeight.w800, color: Color(0xFF173D2A))),
                     subtitle: Text('${_date(c['created'] as num)} \u00b7 ${c['status']}'
                         '${(c['email'] ?? '').toString().isNotEmpty ? ' \u00b7 ${c['email']}' : ''}'
