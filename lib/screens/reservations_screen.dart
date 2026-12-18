@@ -186,9 +186,21 @@ class _ReservationsScreenState extends State<ReservationsScreen> {
         SingleChildScrollView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
           child: Row(children: ['all', 'pending', 'confirmed', 'completed', 'cancelled'].map((f) =>
             Padding(padding: const EdgeInsets.only(right: 8), child: ChoiceChip(
-              label: Text(f[0].toUpperCase() + f.substring(1)), selected: _filter == f,
+              label: Row(mainAxisSize: MainAxisSize.min, children: [
+                Icon(switch (f) {
+                  'pending' => Icons.schedule,
+                  'confirmed' => Icons.check_circle,
+                  'completed' => Icons.done_all,
+                  'cancelled' => Icons.cancel,
+                  _ => Icons.list_alt,
+                }, size: 16,
+                    color: _filter == f ? Colors.white
+                        : f == 'all' ? const Color(0xFF173D2A) : _statusColor(f)),
+                const SizedBox(width: 6),
+                Text(f[0].toUpperCase() + f.substring(1)),
+              ]), selected: _filter == f,
               selectedColor: const Color(0xFF173D2A), backgroundColor: Colors.white,
-              checkmarkColor: Colors.white,
+              showCheckmark: false,
               labelStyle: TextStyle(color: _filter == f ? Colors.white : const Color(0xFF173D2A),
                   fontWeight: FontWeight.w700),
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999),
