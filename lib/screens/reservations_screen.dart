@@ -107,20 +107,24 @@ class _ReservationsScreenState extends State<ReservationsScreen> {
 
   void _showTableQr(Object? number) {
     showDialog(context: context, builder: (context) => AlertDialog(
-      title: Text('Table $number QR Code', textAlign: TextAlign.center),
+      backgroundColor: const Color(0xFFFFFBF2),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20),
+          side: const BorderSide(color: Color(0xFFE3D5B8))),
+      title: Text('Table $number QR Code', textAlign: TextAlign.center,
+          style: const TextStyle(fontWeight: FontWeight.w900, color: Color(0xFF173D2A))),
       content: SizedBox(width: 280, child: Column(mainAxisSize: MainAxisSize.min, children: [
         SizedBox(width: 240, height: 240, child: QrImageView(
             data: 'DELHINIGHTS_TABLE:$number', size: 240,
             backgroundColor: Colors.white)),
         const SizedBox(height: 12),
-        Text('Delhi Nights - Table $number', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
+        Text('Delhi Nights - Table $number', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: Color(0xFF173D2A))),
         const Text('Scan with Delhi Nights app to book this table',
             textAlign: TextAlign.center),
         const SizedBox(height: 8),
         const Text('Print this QR code and stick it on the table.',
             style: TextStyle(color: Colors.grey), textAlign: TextAlign.center),
       ])),
-      actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('Close'))],
+      actions: [ElevatedButton(onPressed: () => Navigator.pop(context), style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF173D2A), foregroundColor: Colors.white, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999))), child: const Text('Close'))],
     ));
   }
 
