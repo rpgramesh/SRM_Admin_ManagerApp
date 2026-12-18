@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:qr_flutter/qr_flutter.dart';
@@ -12,6 +13,81 @@ class ReservationsScreen extends StatefulWidget {
 class _ReservationsScreenState extends State<ReservationsScreen> {
   String _filter = 'all';
   bool _showManageTables = false;
+  Timer? _tick;
+  DateTime _now = DateTime.now();
+
+  @override
+  void initState() {
+    super.initState();
+    _tick = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (mounted) setState(() => _now = DateTime.now());
+    });
+  }
+
+  @override
+  void dispose() {
+    _tick?.cancel();
+    super.dispose();
+  }
+
+  DateTime? _bookingStart(Map<String, dynamic> d) {
+    final date = DateTime.tryParse((d['date'] ?? '').toString());
+    if (date == null) return null;
+    final m = RegExp(r'(\d{1,2}):(\d{2})\s*([AaPp][Mm])?')
+        .firstMatch((d['time'] ?? '').toString());
+    if (m == null) return null;
+    var hour = int.parse(m.group(1)!);
+    final minute = int.parse(m.group(2)!);
+    final ampm = m.group(3)?.toUpperCase();
+    if (ampm == 'PM' && hour < 12) hour += 12;
+    if (ampm == 'AM' && hour == 12) hour = 0;
+    return DateTime(date.year, date.month, date.day, hour, minute);
+  }
+
+  String _fmtCountdown(Duration diff) {
+    final totalSeconds = diff.inSeconds.abs();
+    final h = totalSeconds ~/ 3600;
+    final m = (totalSeconds % 3600) ~/ 60;
+    final sec = totalSeconds % 60;
+    if (h > 0) return '${h}h ${m.toString().padLeft(2, '0')}m';
+    return '${m.toString().padLeft(2, '0')}:${sec.toString().padLeft(2, '0')}';
+  }
+
+  Widget _countdownChip(Map<String, dynamic> d, String status) {
+    if (status == 'completed' || status == 'cancelled') return const SizedBox.shrink();
+    final start = _bookingStart(d);
+    if (start == null) return const SizedBox.shrink();
+    final duration = (d['durationMinutes'] as num?)?.toInt() ?? 90;
+    final end = start.add(Duration(minutes: duration));
+    final String text;
+    final Color bg;
+    final Color fg;
+    if (_now.isBefore(start)) {
+      final diff = start.difference(_now);
+      text = 'Starts in ${_fmtCountdown(diff)}';
+      if (diff.inMinutes <= 10) { bg = const Color(0xFFFDECEA); fg = Colors.red; }
+      else if (diff.inMinutes <= 30) { bg = const Color(0xFFFFF3E0); fg = const Color(0xFFE65100); }
+      else { bg = const Color(0xFFF3EAD3); fg = const Color(0xFF173D2A); }
+    } else if (_now.isBefore(end)) {
+      text = 'Table in use - ends in ${_fmtCountdown(end.difference(_now))}';
+      bg = const Color(0xFFE8F5E9); fg = const Color(0xFF2E7D32);
+    } else {
+      text = 'Booking time finished ${_fmtCountdown(_now.difference(end))} ago';
+      bg = const Color(0xFFEEEEEE); fg = Colors.blueGrey;
+    }
+    return Padding(
+      padding: const EdgeInsets.only(top: 6),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+        decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(999)),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          Icon(Icons.timer_outlined, size: 16, color: fg),
+          const SizedBox(width: 6),
+          Text(text, style: TextStyle(fontWeight: FontWeight.w900, color: fg)),
+        ]),
+      ),
+    );
+  }
 
   Future<void> _releaseTable(DocumentSnapshot<Map<String, dynamic>> doc) async {
     final data = doc.data() ?? const <String, dynamic>{};
@@ -231,6 +307,7 @@ class _ReservationsScreenState extends State<ReservationsScreen> {
                     ]),
                     const SizedBox(height: 4),
                     Text('📅 ${d['date'] ?? ''}   🕐 ${d['time'] ?? ''}   ⏱ ${d['durationMinutes'] ?? 90} min', style: const TextStyle(fontWeight: FontWeight.w700)),
+                    _countdownChip(d, status),
                     const SizedBox(height: 6),
                     Wrap(spacing: 14, children: [
                       InkWell(
