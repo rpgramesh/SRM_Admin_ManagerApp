@@ -76,9 +76,9 @@ class _ReservationsScreenState extends State<ReservationsScreen> {
       bg = const Color(0xFFEEEEEE); fg = Colors.blueGrey;
     }
     return Padding(
-      padding: const EdgeInsets.only(top: 6),
+      padding: EdgeInsets.zero,
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
         decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(999)),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
           Icon(Icons.timer_outlined, size: 16, color: fg),
@@ -306,8 +306,10 @@ class _ReservationsScreenState extends State<ReservationsScreen> {
                           backgroundColor: _statusColor(status), visualDensity: VisualDensity.compact),
                     ]),
                     const SizedBox(height: 4),
-                    Text('📅 ${d['date'] ?? ''}   🕐 ${d['time'] ?? ''}   ⏱ ${d['durationMinutes'] ?? 90} min', style: const TextStyle(fontWeight: FontWeight.w700)),
-                    _countdownChip(d, status),
+                    Row(children: [
+                      Expanded(child: Text('📅 ${d['date'] ?? ''}   🕐 ${d['time'] ?? ''}   ⏱ ${d['durationMinutes'] ?? 90} min', style: const TextStyle(fontWeight: FontWeight.w700))),
+                      _countdownChip(d, status),
+                    ]),
                     const SizedBox(height: 6),
                     Wrap(spacing: 14, children: [
                       InkWell(
