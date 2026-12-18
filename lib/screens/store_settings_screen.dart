@@ -154,7 +154,7 @@ class _StoreSettingsScreenState extends State<StoreSettingsScreen> {
       }
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Saved: $field ${value is bool ? (value ? 'ON' : 'OFF') : value}')),
+        SnackBar(content: Text(field == 'hours' ? 'Saved: Opening hours' : 'Saved: $field ${value is bool ? (value ? 'ON' : 'OFF') : value}')), 
       );
     } catch (e) {
       if (!mounted) return;
@@ -218,6 +218,7 @@ class _StoreSettingsScreenState extends State<StoreSettingsScreen> {
     final open = isOpen ? picked : _parseTime(text, 0, const TimeOfDay(hour: 11, minute: 0));
     final close = isOpen ? _parseTime(text, 1, const TimeOfDay(hour: 22, minute: 0)) : picked;
     setState(() => _hours[day]!.text = '${_fmt(open)}-${_fmt(close)}');
+    _autoSave('hours', {for (final d in _days) d: _hours[d]!.text.trim()});
   }
 
   Widget _hoursRow(String day) {
@@ -241,8 +242,10 @@ class _StoreSettingsScreenState extends State<StoreSettingsScreen> {
           ] else
             const Text('Closed', style: TextStyle(color: Colors.red, fontWeight: FontWeight.w700)),
           const Spacer(),
-          Switch(value: !closed, onChanged: (v) => setState(() =>
-              _hours[day]!.text = v ? '11:00-22:00' : 'Closed')),
+          Switch(value: !closed, onChanged: (v) {
+            setState(() => _hours[day]!.text = v ? '11:00-22:00' : 'Closed');
+            _autoSave('hours', {for (final d in _days) d: _hours[d]!.text.trim()});
+          }),
         ]),
       ),
     );
