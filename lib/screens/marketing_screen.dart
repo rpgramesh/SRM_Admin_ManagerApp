@@ -151,7 +151,15 @@ class _MarketingScreenState extends State<MarketingScreen> {
         keyboardType: keyboard,
         decoration: InputDecoration(
           labelText: label,
-          border: const OutlineInputBorder(),
+          filled: true,
+          fillColor: const Color(0xFFFBF8F1),
+          border: OutlineInputBorder(borderRadius: BorderRadius.circular(12),
+              borderSide: const BorderSide(color: Color(0xFFE3D5B8))),
+          enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12),
+              borderSide: const BorderSide(color: Color(0xFFE3D5B8))),
+          focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12),
+              borderSide: const BorderSide(color: Color(0xFF173D2A), width: 1.5)),
+          labelStyle: const TextStyle(color: Color(0xFF5F6F66)),
         ),
       ),
     );
@@ -159,39 +167,85 @@ class _MarketingScreenState extends State<MarketingScreen> {
 
   @override
   void dispose() {
+    _scrollController.dispose();
     for (final c in [_code, _title, _value, _minOrder, _days, _usageLimit, _giftAmount]) {
       c.dispose();
     }
     super.dispose();
   }
 
+  final ScrollController _scrollController = ScrollController();
+
+  Widget _sectionCard({required IconData icon, required String title, required List<Widget> children}) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: const Color(0xFFE3D5B8)),
+        boxShadow: const [BoxShadow(color: Color(0x14173D2A), blurRadius: 12, offset: Offset(0, 4))],
+      ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          Icon(icon, size: 20, color: const Color(0xFF173D2A)),
+          const SizedBox(width: 8),
+          Text(title, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: Color(0xFF173D2A))),
+        ]),
+        const SizedBox(height: 14),
+        ...children,
+      ]),
+    );
+  }
+
+  InputDecoration _dropdownDecoration(String label) => InputDecoration(
+        labelText: label,
+        filled: true,
+        fillColor: const Color(0xFFFBF8F1),
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12),
+            borderSide: const BorderSide(color: Color(0xFFE3D5B8))),
+        enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12),
+            borderSide: const BorderSide(color: Color(0xFFE3D5B8))),
+        focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12),
+            borderSide: const BorderSide(color: Color(0xFF173D2A), width: 1.5)),
+      );
+
+  ButtonStyle get _primaryButton => FilledButton.styleFrom(
+        backgroundColor: const Color(0xFF173D2A),
+        foregroundColor: Colors.white,
+        padding: const EdgeInsets.symmetric(vertical: 14),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
+        textStyle: const TextStyle(fontWeight: FontWeight.w800),
+      );
+
   @override
   Widget build(BuildContext context) {
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(20),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Text(
-            'Marketing',
-            style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold),
-          ),
-          const SizedBox(height: 4),
-          const Text('Create offers customers can use with a promo code at checkout.'),
-          const SizedBox(height: 20),
-          const Text(
-            'Create offer',
-            style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
-          ),
-          const SizedBox(height: 12),
+    return Scaffold(
+      backgroundColor: const Color(0xFFF7F3EF),
+      body: Scrollbar(
+        controller: _scrollController,
+        thumbVisibility: true,
+        child: SingleChildScrollView(
+          controller: _scrollController,
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: const EdgeInsets.fromLTRB(20, 20, 20, 40),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'Marketing',
+                style: TextStyle(fontSize: 28, fontWeight: FontWeight.w900, color: Color(0xFF173D2A)),
+              ),
+              const SizedBox(height: 4),
+              const Text('Create offers customers can use with a promo code at checkout.',
+                  style: TextStyle(color: Color(0xFF5F6F66))),
+              const SizedBox(height: 20),
+              _sectionCard(icon: Icons.local_offer_outlined, title: 'Create offer', children: [
           _field('Offer code (e.g. WELCOME10)', _code),
           _field('Title (e.g. 10% off over \$30)', _title),
           DropdownButtonFormField<String>(
             value: _type,
-            decoration: const InputDecoration(
-              labelText: 'Offer type',
-              border: OutlineInputBorder(),
-            ),
+            decoration: _dropdownDecoration('Offer type'),
             items: [
               for (final e in _types.entries)
                 DropdownMenuItem(value: e.key, child: Text(e.value)),
@@ -224,35 +278,31 @@ class _MarketingScreenState extends State<MarketingScreen> {
               keyboard: TextInputType.number),
           DropdownButtonFormField<String>(
             value: _audience,
-            decoration: const InputDecoration(
-              labelText: 'Audience',
-              border: OutlineInputBorder(),
-            ),
+            decoration: _dropdownDecoration('Audience'),
             items: [
               for (final e in _audiences.entries)
                 DropdownMenuItem(value: e.key, child: Text(e.value)),
             ],
             onChanged: (v) => setState(() => _audience = v ?? 'all'),
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 4),
           SizedBox(
             width: double.infinity,
-            child: ElevatedButton(
+            child: FilledButton(
+              style: _primaryButton,
               onPressed: _saving ? null : _create,
               child: Text(_saving ? 'Creating...' : 'Create active offer'),
             ),
           ),
-          const SizedBox(height: 24),
-          const Text(
-            'Create gift card',
-            style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
-          ),
-          const SizedBox(height: 12),
+              ]),
+          const SizedBox(height: 16),
+          _sectionCard(icon: Icons.card_giftcard, title: 'Create gift card', children: [
           _field('Gift card amount (\$)', _giftAmount,
               keyboard: TextInputType.number),
           SizedBox(
             width: double.infinity,
-            child: ElevatedButton(
+            child: FilledButton(
+              style: _primaryButton,
               onPressed: _saving ? null : _createGiftCard,
               child: const Text('Create gift card code'),
             ),
@@ -266,12 +316,9 @@ class _MarketingScreenState extends State<MarketingScreen> {
                     fontSize: 18, fontWeight: FontWeight.bold),
               ),
             ),
-          const SizedBox(height: 24),
-          const Text(
-            'Gift cards',
-            style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
-          ),
-          const SizedBox(height: 8),
+              ]),
+          const SizedBox(height: 16),
+          _sectionCard(icon: Icons.card_giftcard_outlined, title: 'Gift cards', children: [
           StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
             stream: FirebaseFirestore.instance
                 .collection('gift_cards')
@@ -291,8 +338,11 @@ class _MarketingScreenState extends State<MarketingScreen> {
                 children: [
                   for (final doc in docs)
                     Card(
+                      color: const Color(0xFFFBF8F1), elevation: 0,
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14),
+                          side: const BorderSide(color: Color(0xFFE3D5B8))),
                       child: ListTile(
-                        leading: const Icon(Icons.card_giftcard_outlined),
+                        leading: const Icon(Icons.card_giftcard_outlined, color: Color(0xFF173D2A)),
                         title: Text('${doc.data()['code'] ?? ''}'),
                         subtitle: Text(
                           'Balance A\$${((doc.data()['balance'] as num?)?.toDouble() ?? 0).toStringAsFixed(2)}'
@@ -310,12 +360,9 @@ class _MarketingScreenState extends State<MarketingScreen> {
               );
             },
           ),
-          const SizedBox(height: 24),
-          const Text(
-            'Offers',
-            style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
-          ),
-          const SizedBox(height: 8),
+              ]),
+          const SizedBox(height: 16),
+          _sectionCard(icon: Icons.local_offer_outlined, title: 'Offers', children: [
           StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
             stream: _promos.snapshots(),
             builder: (context, snapshot) {
@@ -333,18 +380,30 @@ class _MarketingScreenState extends State<MarketingScreen> {
                 children: [
                   for (final doc in docs)
                     Card(
+                      color: const Color(0xFFF3EAD3), elevation: 0,
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14),
+                          side: const BorderSide(color: Color(0xFFE3D5B8))),
                       child: ListTile(
-                        leading: const Icon(Icons.local_offer_outlined),
+                        leading: const Icon(Icons.local_offer_outlined, color: Color(0xFF173D2A)),
                         title: Text(
                           '${doc.data()['code'] ?? ''} - ${doc.data()['title'] ?? ''}',
                         ),
                         subtitle: Text(
-                          '${doc.data()['type'] ?? ''} ${doc.data()['value'] ?? ''}'
-                          ' - min \$${doc.data()['minOrderAmount'] ?? 0}'
-                          ' - ${doc.data()['audience'] ?? 'all'}'
-                          ' - used ${doc.data()['redeemedCount'] ?? doc.data()['usageCount'] ?? 0}',
+                          [
+                            if (doc.data()['type'] == 'percentage')
+                              '${(doc.data()['value'] as num?)?.toInt() ?? 0}% off'
+                            else if (doc.data()['type'] == 'free_delivery')
+                              'Free delivery'
+                            else
+                              'A\$${((doc.data()['value'] as num?)?.toDouble() ?? 0).toStringAsFixed(2)} off',
+                            if (((doc.data()['minOrderAmount'] as num?)?.toDouble() ?? 0) > 0)
+                              'Minimum order A\$${((doc.data()['minOrderAmount'] as num).toDouble()).toStringAsFixed(2)}',
+                            '${((doc.data()['usageLimit'] as num?)?.toInt() ?? 1)}x per customer',
+                            'used ${doc.data()['redeemedCount'] ?? doc.data()['usageCount'] ?? 0}',
+                          ].join(' · '),
                         ),
                         trailing: Switch(
+                          activeThumbColor: const Color(0xFF173D2A),
                           value: doc.data()['isActive'] != false,
                           onChanged: (v) async {
                             try {
@@ -366,7 +425,10 @@ class _MarketingScreenState extends State<MarketingScreen> {
               );
             },
           ),
-        ],
+              ]),
+            ],
+          ),
+        ),
       ),
     );
   }
