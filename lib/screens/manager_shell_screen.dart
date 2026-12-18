@@ -343,10 +343,61 @@ class _ComingSoonPage extends StatelessWidget {
   }
 }
 
-class _HomePage extends StatelessWidget {
+class _HomePage extends StatefulWidget {
   final VoidCallback onOpenOrders;
   final VoidCallback onOpenReservations;
   const _HomePage({required this.onOpenOrders, required this.onOpenReservations});
+  @override
+  State<_HomePage> createState() => _HomePageState();
+}
+
+class _HomePageState extends State<_HomePage> {
+  Timer? _tick;
+  DateTime _now = DateTime.now();
+  // Cached streams so the 1-second timer does not resubscribe and flicker.
+  late final _ordersStream =
+      FirebaseFirestore.instance.collection('orders').snapshots();
+  late final _reservationsStream = FirebaseFirestore.instance
+      .collection('reservations')
+      .where('date', isEqualTo: '${_now.year}-${_now.month.toString().padLeft(2, '0')}-${_now.day.toString().padLeft(2, '0')}')
+      .snapshots();
+
+  @override
+  void initState() {
+    super.initState();
+    _tick = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (mounted) setState(() => _now = DateTime.now());
+    });
+  }
+
+  @override
+  void dispose() {
+    _tick?.cancel();
+    super.dispose();
+  }
+
+  DateTime? _reservationStart(Map<String, dynamic> d) {
+    final date = DateTime.tryParse((d['date'] ?? '').toString());
+    if (date == null) return null;
+    final m = RegExp(r'(\d{1,2}):(\d{2})\s*([AaPp][Mm])?')
+        .firstMatch((d['time'] ?? '').toString());
+    if (m == null) return null;
+    var hour = int.parse(m.group(1)!);
+    final minute = int.parse(m.group(2)!);
+    final ampm = m.group(3)?.toUpperCase();
+    if (ampm == 'PM' && hour < 12) hour += 12;
+    if (ampm == 'AM' && hour == 12) hour = 0;
+    return DateTime(date.year, date.month, date.day, hour, minute);
+  }
+
+  String _fmtCountdown(Duration diff) {
+    final totalSeconds = diff.inSeconds.abs();
+    final h = totalSeconds ~/ 3600;
+    final m = (totalSeconds % 3600) ~/ 60;
+    final sec = totalSeconds % 60;
+    if (h > 0) return '${h}h ${m.toString().padLeft(2, '0')}m ${sec.toString().padLeft(2, '0')}s';
+    return '${m.toString().padLeft(2, '0')}:${sec.toString().padLeft(2, '0')}';
+  }
 
   bool _isPaid(Map<String, dynamic> data) {
     final payment = data['paymentStatus']?.toString();
@@ -362,7 +413,7 @@ class _HomePage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return StreamBuilder<QuerySnapshot>(
-      stream: FirebaseFirestore.instance.collection('orders').snapshots(),
+      stream: _ordersStream,
       builder: (context, snapshot) {
         if (snapshot.hasError) {
           return Center(child: Text('Orders error: ${snapshot.error}'));
@@ -371,7 +422,7 @@ class _HomePage extends StatelessWidget {
           return const Center(child: CircularProgressIndicator());
         }
 
-        final now = DateTime.now();
+        final now = _now;
         final paid = snapshot.data!.docs
             .map((d) => d.data() as Map<String, dynamic>? ?? {})
             .where(_isPaid)
@@ -426,9 +477,7 @@ class _HomePage extends StatelessWidget {
 
               const SizedBox(height: 16),
               StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-                stream: FirebaseFirestore.instance.collection('reservations')
-                    .where('date', isEqualTo: '${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}')
-                    .snapshots(),
+                stream: _reservationsStream,
                 builder: (context, resSnap) {
                   final docs = resSnap.data?.docs ?? const [];
                   final active = docs.where((d) {
@@ -436,19 +485,40 @@ class _HomePage extends StatelessWidget {
                     return st == 'pending' || st == 'confirmed';
                   }).toList();
                   final pendingRes = active.where((d) => (d.data()['status'] ?? 'pending') == 'pending').length;
+                  // Next table today: earliest start not yet finished.
+                  final upcoming = active
+                      .map((d) => (doc: d, start: _reservationStart(d.data())))
+                      .where((e) => e.start != null &&
+                          e.start!.add(Duration(minutes: (e.doc.data()['durationMinutes'] as num?)?.toInt() ?? 90)).isAfter(now))
+                      .toList()
+                    ..sort((a, b) => a.start!.compareTo(b.start!));
+                  final next = upcoming.isEmpty ? null : upcoming.first;
+                  final nextText = next == null ? null
+                      : now.isBefore(next.start!)
+                          ? 'Next: Table ${next.doc.data()['tableNumber'] ?? '-'} · ${next.doc.data()['time'] ?? ''} · Starts in ${_fmtCountdown(next.start!.difference(now))}'
+                          : 'Now: Table ${next.doc.data()['tableNumber'] ?? '-'} · started ${next.doc.data()['time'] ?? ''}';
                   return Card(
                     color: pendingRes > 0 ? const Color(0xFFFFF3E0) : const Color(0xFFE8F5E9),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                    elevation: 0,
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18),
+                        side: const BorderSide(color: Color(0xFFE3D5B8))),
                     child: ListTile(
                       leading: const Text('🪑', style: TextStyle(fontSize: 26)),
                       title: Text('Today Reservations: ${active.length}',
-                          style: const TextStyle(fontWeight: FontWeight.w900)),
-                      subtitle: Text(pendingRes > 0
-                          ? '$pendingRes new reservation(s) need confirmation'
-                          : 'No pending reservations. Tap to view tables and pre-orders.'),
-                      trailing: FilledButton(onPressed: onOpenReservations,
+                          style: const TextStyle(fontWeight: FontWeight.w900, color: Color(0xFF173D2A))),
+                      subtitle: Text([
+                        pendingRes > 0
+                            ? '$pendingRes new reservation(s) need confirmation'
+                            : 'No pending reservations.',
+                        if (nextText != null) nextText,
+                      ].join('\n')),
+                      trailing: FilledButton(
+                          style: FilledButton.styleFrom(backgroundColor: const Color(0xFF173D2A),
+                              foregroundColor: Colors.white,
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999))),
+                          onPressed: widget.onOpenReservations,
                           child: const Text('Open Reservations')),
-                      onTap: onOpenReservations,
+                      onTap: widget.onOpenReservations,
                     ),
                   );
                 },
@@ -461,7 +531,7 @@ class _HomePage extends StatelessWidget {
                     leading: const Icon(Icons.notifications_active_outlined),
                     title: Text('$pending new pending order(s) need attention'),
                     trailing: ElevatedButton(
-                      onPressed: onOpenOrders,
+                      onPressed: widget.onOpenOrders,
                       child: const Text('Open Orders'),
                     ),
                   ),
