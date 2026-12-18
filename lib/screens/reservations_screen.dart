@@ -11,6 +11,7 @@ class ReservationsScreen extends StatefulWidget {
 
 class _ReservationsScreenState extends State<ReservationsScreen> {
   String _filter = 'all';
+  bool _showManageTables = false;
 
   Future<void> _releaseTable(DocumentSnapshot<Map<String, dynamic>> doc) async {
     final data = doc.data() ?? const <String, dynamic>{};
@@ -129,9 +130,12 @@ class _ReservationsScreenState extends State<ReservationsScreen> {
   }
 
   Widget _manageTables() {
-    return Card(margin: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-      child: ExpansionTile(title: const Text('Manage Tables', style: TextStyle(fontWeight: FontWeight.w800)),
+    return Card(color: Colors.white, elevation: 0, margin: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18),
+          side: const BorderSide(color: Color(0xFFE3D5B8))),
+      child: ExpansionTile(initiallyExpanded: true,
+        iconColor: const Color(0xFF173D2A), collapsedIconColor: const Color(0xFF173D2A),
+        title: const Text('Manage Tables', style: TextStyle(fontWeight: FontWeight.w800, color: Color(0xFF173D2A))),
         subtitle: const Text('Add tables and set capacity. Customer app updates automatically.'),
         children: [
           StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
@@ -155,6 +159,9 @@ class _ReservationsScreenState extends State<ReservationsScreen> {
               }).toList());
             }),
           Padding(padding: const EdgeInsets.all(12), child: FilledButton.icon(
+              style: FilledButton.styleFrom(backgroundColor: const Color(0xFF173D2A),
+                  foregroundColor: Colors.white,
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999))),
               onPressed: () => _editTable(), icon: const Icon(Icons.add), label: const Text('Add Table'))),
         ]));
   }
@@ -164,13 +171,28 @@ class _ReservationsScreenState extends State<ReservationsScreen> {
     return Scaffold(
       backgroundColor: const Color(0xFFF7F3EF),
       appBar: AppBar(backgroundColor: Colors.transparent, elevation: 0,
-          title: const Text('Reservations', style: TextStyle(fontWeight: FontWeight.w800, color: Color(0xFF30221E)))),
+          title: const Text('Reservations', style: TextStyle(fontWeight: FontWeight.w800, color: Color(0xFF173D2A))),
+          actions: [
+            Padding(padding: const EdgeInsets.only(right: 12), child: IconButton.filled(
+              tooltip: _showManageTables ? 'Hide Manage Tables' : 'Manage Tables',
+              style: IconButton.styleFrom(backgroundColor: const Color(0xFF173D2A),
+                  foregroundColor: Colors.white),
+              icon: Icon(_showManageTables ? Icons.close : Icons.add),
+              onPressed: () => setState(() => _showManageTables = !_showManageTables),
+            )),
+          ]),
       body: Column(children: [
-        _manageTables(),
+        if (_showManageTables) _manageTables(),
         SingleChildScrollView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
           child: Row(children: ['all', 'pending', 'confirmed', 'completed', 'cancelled'].map((f) =>
             Padding(padding: const EdgeInsets.only(right: 8), child: ChoiceChip(
               label: Text(f[0].toUpperCase() + f.substring(1)), selected: _filter == f,
+              selectedColor: const Color(0xFF173D2A), backgroundColor: Colors.white,
+              checkmarkColor: Colors.white,
+              labelStyle: TextStyle(color: _filter == f ? Colors.white : const Color(0xFF173D2A),
+                  fontWeight: FontWeight.w700),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999),
+                  side: const BorderSide(color: Color(0xFFE3D5B8))),
               onSelected: (_) => setState(() => _filter = f)))).toList())),
         Expanded(child: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
           stream: FirebaseFirestore.instance.collection('reservations')
