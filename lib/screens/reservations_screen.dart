@@ -259,39 +259,55 @@ class _ReservationsScreenState extends State<ReservationsScreen> {
           ]),
       body: Column(children: [
         if (_showManageTables) _manageTables(),
-        SingleChildScrollView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
-          child: Row(children: ['all', 'pending', 'confirmed', 'completed', 'cancelled'].map((f) =>
-            Padding(padding: const EdgeInsets.only(right: 8), child: ChoiceChip(
-              label: Row(mainAxisSize: MainAxisSize.min, children: [
-                Icon(switch (f) {
-                  'pending' => Icons.schedule,
-                  'confirmed' => Icons.check_circle,
-                  'completed' => Icons.done_all,
-                  'cancelled' => Icons.cancel,
-                  _ => Icons.list_alt,
-                }, size: 16,
-                    color: _filter == f ? Colors.white
-                        : f == 'all' ? const Color(0xFF173D2A) : _statusColor(f)),
-                const SizedBox(width: 6),
-                Text(f[0].toUpperCase() + f.substring(1)),
-              ]), selected: _filter == f,
-              selectedColor: const Color(0xFF173D2A), backgroundColor: Colors.white,
-              showCheckmark: false,
-              labelStyle: TextStyle(color: _filter == f ? Colors.white : const Color(0xFF173D2A),
-                  fontWeight: FontWeight.w700),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999),
-                  side: const BorderSide(color: Color(0xFFE3D5B8))),
-              onSelected: (_) => setState(() => _filter = f)))).toList())),
         Expanded(child: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
           stream: FirebaseFirestore.instance.collection('reservations')
               .orderBy('createdAt', descending: true).snapshots(),
           builder: (context, snap) {
             if (snap.hasError) return Center(child: Text('Could not load reservations: ${snap.error}'));
             if (!snap.hasData) return const Center(child: CircularProgressIndicator());
-            final docs = snap.data!.docs.where((d) =>
-                _filter == 'all' || (d.data()['status'] ?? 'pending') == _filter).toList();
-            if (docs.isEmpty) return const Center(child: Text('No reservations yet.'));
-            return ListView.builder(padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+            final allDocs = snap.data!.docs;
+            // Release Table filter only when a confirmed table can be released.
+            final hasRelease = allDocs.any((d) => (d.data()['status'] ?? 'pending') == 'confirmed');
+            final filters = ['all', 'pending', 'confirmed',
+              if (hasRelease) 'release', 'completed', 'cancelled'];
+            final activeFilter = filters.contains(_filter) ? _filter : 'all';
+            final docs = allDocs.where((d) {
+              final status = (d.data()['status'] ?? 'pending').toString();
+              if (activeFilter == 'all') return true;
+              if (activeFilter == 'release') return status == 'confirmed';
+              return status == activeFilter;
+            }).toList();
+            return Column(children: [
+              SingleChildScrollView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+                child: Row(children: filters.map((f) =>
+                  Padding(padding: const EdgeInsets.only(right: 8), child: ChoiceChip(
+                    label: Row(mainAxisSize: MainAxisSize.min, children: [
+                      Icon(switch (f) {
+                        'pending' => Icons.schedule,
+                        'confirmed' => Icons.check_circle,
+                        'release' => Icons.table_restaurant,
+                        'completed' => Icons.done_all,
+                        'cancelled' => Icons.cancel,
+                        _ => Icons.list_alt,
+                      }, size: 16,
+                          color: activeFilter == f ? Colors.white
+                              : f == 'all' || f == 'release'
+                                  ? const Color(0xFF173D2A) : _statusColor(f)),
+                      const SizedBox(width: 6),
+                      Text(f == 'release' ? 'Release Table'
+                          : f[0].toUpperCase() + f.substring(1)),
+                    ]), selected: activeFilter == f,
+                    selectedColor: const Color(0xFF173D2A), backgroundColor: Colors.white,
+                    showCheckmark: false,
+                    labelStyle: TextStyle(color: activeFilter == f ? Colors.white : const Color(0xFF173D2A),
+                        fontWeight: FontWeight.w700),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999),
+                        side: const BorderSide(color: Color(0xFFE3D5B8))),
+                    onSelected: (_) => setState(() => _filter = f)))).toList())),
+              Expanded(child: docs.isEmpty
+                  ? const Center(child: Text('No reservations yet.'))
+                  : ListView.builder(padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+
               itemCount: docs.length, itemBuilder: (context, i) {
                 final doc = docs[i]; final d = doc.data();
                 final status = (d['status'] ?? 'pending').toString();
@@ -311,7 +327,7 @@ class _ReservationsScreenState extends State<ReservationsScreen> {
                       _countdownChip(d, status),
                     ]),
                     const SizedBox(height: 6),
-                    Wrap(spacing: 14, children: [
+                    Wrap(spacing: 14, crossAxisAlignment: WrapCrossAlignment.center, children: [
                       InkWell(
                         onTap: () async {
                           final phone = (d['customerPhone'] ?? '').toString().replaceAll(' ', '');
@@ -333,14 +349,13 @@ class _ReservationsScreenState extends State<ReservationsScreen> {
                         child: Text('✉️ ${d['customerEmail'] ?? ''}',
                             style: const TextStyle(color: Color(0xFF735A52), decoration: TextDecoration.underline)),
                       ),
+                      Container(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                        decoration: BoxDecoration(
+                          color: d['paymentStatus'] == 'paid' ? const Color(0xFFE8F5E9) : const Color(0xFFFDECEA),
+                          borderRadius: BorderRadius.circular(999)),
+                        child: Text('💳 ${d['paymentMethod'] == 'pay_now' ? 'Paid online' : d['paymentMethod'] == 'cash' ? 'Pay by cash' : 'Pay at counter'} - ${(d['paymentStatus'] ?? 'unpaid').toString().toUpperCase()}',
+                          style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13, color: d['paymentStatus'] == 'paid' ? Colors.green : Colors.red))),
                     ]),
-                    const SizedBox(height: 8),
-                    Container(width: double.infinity, padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                      decoration: BoxDecoration(
-                        color: d['paymentStatus'] == 'paid' ? const Color(0xFFE8F5E9) : const Color(0xFFFDECEA),
-                        borderRadius: BorderRadius.circular(10)),
-                      child: Text('💳 ${d['paymentMethod'] == 'pay_now' ? 'Paid online' : d['paymentMethod'] == 'cash' ? 'Pay by cash' : 'Pay at counter'} - ${(d['paymentStatus'] ?? 'unpaid').toString().toUpperCase()}',
-                        style: TextStyle(fontWeight: FontWeight.w800, color: d['paymentStatus'] == 'paid' ? Colors.green : Colors.red))),
                     if ((d['specialRequests'] ?? '').toString().isNotEmpty)
                       Text('📝 ${d['specialRequests']}', style: const TextStyle(color: Color(0xFF735A52))),
                     if (items.isNotEmpty) ...[
@@ -383,7 +398,8 @@ class _ReservationsScreenState extends State<ReservationsScreen> {
                         style: FilledButton.styleFrom(backgroundColor: const Color(0xFF173D2A), foregroundColor: Colors.white, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999))),
                         onPressed: () => _releaseTable(doc), child: const Text('Release Table'))),
                   ])));
-              });
+              })),
+            ]);
           })),
       ]),
     );
