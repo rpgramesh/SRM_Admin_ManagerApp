@@ -169,6 +169,15 @@ class CustomersScreen extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               const Text(
+                'Google Reviews - Cobblebank',
+                style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: Color(0xFF173D2A)),
+              ),
+              const SizedBox(height: 4),
+              const Text('Configured once on payment server. No API key needed in Admin app.'),
+              const SizedBox(height: 8),
+              _googleReviewsSection(),
+              const SizedBox(height: 24),
+              const Text(
                 'Customers',
                 style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold),
               ),
@@ -196,15 +205,6 @@ class CustomersScreen extends StatelessWidget {
                       ),
                     ),
                   ),
-              const SizedBox(height: 24),
-              const Text(
-                'Google Reviews - Cobblebank',
-                style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: Color(0xFF173D2A)),
-              ),
-              const SizedBox(height: 4),
-              const Text('Configured once on payment server. No API key needed in Admin app.'),
-              const SizedBox(height: 8),
-              _googleReviewsSection(),
               const SizedBox(height: 24),
               const Text(
                 'App Reviews',
