@@ -192,7 +192,7 @@ class _ManagerShellScreenState extends State<ManagerShellScreen> {
 
     final sidebar = Container(
       width: 230,
-      color: const Color(0xFF141414),
+      color: const Color(0xFF173D2A),
       child: SafeArea(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -231,12 +231,12 @@ class _ManagerShellScreenState extends State<ManagerShellScreen> {
                   return Material(color: Colors.transparent, child: ListTile(
                     leading: Icon(
                       _items[i].icon,
-                      color: selected ? Colors.white : Colors.white70,
+                      color: selected ? const Color(0xFF173D2A) : Colors.white70,
                     ),
                     title: Text(
                       _items[i].label,
                       style: TextStyle(
-                        color: selected ? Colors.white : Colors.white70,
+                        color: selected ? const Color(0xFF173D2A) : Colors.white70,
                         fontWeight:
                             selected ? FontWeight.bold : FontWeight.normal,
                       ),
@@ -245,7 +245,7 @@ class _ManagerShellScreenState extends State<ManagerShellScreen> {
                         ? Badge(label: Text('$unread'))
                         : null,
                     selected: selected,
-                    selectedTileColor: const Color(0xFF2E7D32),
+                    selectedTileColor: const Color(0xFFC9A227),
                     onTap: () {
                       setState(() => _index = i);
                       if (!wide) Navigator.of(context).pop();
@@ -283,7 +283,7 @@ class _ManagerShellScreenState extends State<ManagerShellScreen> {
     return Scaffold(
       appBar: AppBar(
         title: Text('Delhi Nights Manager - ${_items[_index].label}'),
-        backgroundColor: const Color(0xFF141414),
+        backgroundColor: const Color(0xFF173D2A),
         foregroundColor: Colors.white,
         actions: [
           StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
