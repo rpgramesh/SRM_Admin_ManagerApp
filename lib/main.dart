@@ -125,6 +125,126 @@ void main() async {
       //Provider<MapSample>(create: (_) => MapSample()),
     ],
     child: MaterialApp(
+      title: 'Delhi Nights Admin',
+      debugShowCheckedModeBanner: false,
+      theme: ThemeData(
+        useMaterial3: true,
+        colorScheme: const ColorScheme.light(
+          primary: Color(0xFF173D2A),
+          onPrimary: Colors.white,
+          secondary: Color(0xFFC9A227),
+          onSecondary: Color(0xFF173D2A),
+          surface: Colors.white,
+          onSurface: Color(0xFF22312A),
+          error: Color(0xFFB3261E),
+        ),
+        scaffoldBackgroundColor: const Color(0xFFF7F3EF),
+        appBarTheme: const AppBarTheme(
+          backgroundColor: Color(0xFF173D2A),
+          foregroundColor: Colors.white,
+          elevation: 0,
+          titleTextStyle: TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w900),
+        ),
+        cardTheme: CardThemeData(
+          color: Colors.white,
+          elevation: 1,
+          shadowColor: const Color(0x14173D2A),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(18),
+            side: const BorderSide(color: Color(0xFFE3D5B8)),
+          ),
+        ),
+        inputDecorationTheme: InputDecorationTheme(
+          filled: true,
+          fillColor: const Color(0xFFFBF8F1),
+          labelStyle: const TextStyle(color: Color(0xFF5F6F66)),
+          border: OutlineInputBorder(borderRadius: BorderRadius.circular(12),
+              borderSide: const BorderSide(color: Color(0xFFE3D5B8))),
+          enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12),
+              borderSide: const BorderSide(color: Color(0xFFE3D5B8))),
+          focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12),
+              borderSide: const BorderSide(color: Color(0xFF173D2A), width: 1.5)),
+        ),
+        filledButtonTheme: FilledButtonThemeData(
+          style: FilledButton.styleFrom(
+            backgroundColor: const Color(0xFF173D2A),
+            foregroundColor: Colors.white,
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
+            textStyle: const TextStyle(fontWeight: FontWeight.w800),
+          ),
+        ),
+        elevatedButtonTheme: ElevatedButtonThemeData(
+          style: ElevatedButton.styleFrom(
+            backgroundColor: const Color(0xFF173D2A),
+            foregroundColor: Colors.white,
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
+            textStyle: const TextStyle(fontWeight: FontWeight.w800),
+          ),
+        ),
+        outlinedButtonTheme: OutlinedButtonThemeData(
+          style: OutlinedButton.styleFrom(
+            foregroundColor: const Color(0xFF173D2A),
+            side: const BorderSide(color: Color(0xFFE3D5B8)),
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
+            textStyle: const TextStyle(fontWeight: FontWeight.w800),
+          ),
+        ),
+        textButtonTheme: TextButtonThemeData(
+          style: TextButton.styleFrom(
+            foregroundColor: const Color(0xFF173D2A),
+            textStyle: const TextStyle(fontWeight: FontWeight.w800),
+          ),
+        ),
+        chipTheme: ChipThemeData(
+          backgroundColor: Colors.white,
+          selectedColor: const Color(0xFF173D2A),
+          checkmarkColor: Colors.white,
+          labelStyle: const TextStyle(color: Color(0xFF173D2A), fontWeight: FontWeight.w700),
+          secondaryLabelStyle: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700),
+          side: const BorderSide(color: Color(0xFFE3D5B8)),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
+        ),
+        switchTheme: SwitchThemeData(
+          thumbColor: WidgetStateProperty.resolveWith((states) =>
+              states.contains(WidgetState.selected) ? const Color(0xFF173D2A) : null),
+          trackColor: WidgetStateProperty.resolveWith((states) =>
+              states.contains(WidgetState.selected) ? const Color(0xFFC9A227) : null),
+        ),
+        dialogTheme: DialogThemeData(
+          backgroundColor: Colors.white,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18),
+              side: const BorderSide(color: Color(0xFFE3D5B8))),
+        ),
+        bottomSheetTheme: const BottomSheetThemeData(
+          backgroundColor: Colors.white,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(18))),
+        ),
+        listTileTheme: const ListTileThemeData(
+          iconColor: Color(0xFF173D2A),
+          textColor: Color(0xFF22312A),
+        ),
+        dividerTheme: const DividerThemeData(color: Color(0xFFE3D5B8), thickness: 1),
+        progressIndicatorTheme: const ProgressIndicatorThemeData(color: Color(0xFF173D2A)),
+        scrollbarTheme: ScrollbarThemeData(
+          thumbColor: WidgetStateProperty.all(const Color(0xFFC9A227)),
+          radius: const Radius.circular(999),
+        ),
+        snackBarTheme: SnackBarThemeData(
+          backgroundColor: const Color(0xFF173D2A),
+          contentTextStyle: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          behavior: SnackBarBehavior.floating,
+        ),
+        textTheme: const TextTheme(
+          headlineMedium: TextStyle(color: Color(0xFF173D2A), fontWeight: FontWeight.w900),
+          titleLarge: TextStyle(color: Color(0xFF173D2A), fontWeight: FontWeight.w900),
+          titleMedium: TextStyle(color: Color(0xFF173D2A), fontWeight: FontWeight.w800),
+          bodyMedium: TextStyle(color: Color(0xFF22312A)),
+        ),
+      ),
       home: const AdminAuthGate(),
       routes: {
         // Manager app routes
