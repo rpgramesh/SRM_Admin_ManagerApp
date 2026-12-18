@@ -1,4 +1,7 @@
+import 'dart:convert';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flutter/foundation.dart';
+import 'package:http/http.dart' as http;
 import 'package:flutter/material.dart';
 
 import '../services/order_analytics.dart';
@@ -69,6 +72,48 @@ class CustomersScreen extends StatelessWidget {
         SnackBar(content: Text('Reply failed: $e')),
       );
     }
+  }
+
+
+  Widget _googleReviewsSection() {
+    final baseUrl = kIsWeb ? 'http://localhost:4242' : 'http://localhost:4242';
+    return FutureBuilder<Map<String, dynamic>>(
+      future: () async {
+        final res = await http.get(Uri.parse('$baseUrl/google-reviews'))
+            .timeout(const Duration(seconds: 15));
+        return json.decode(res.body) as Map<String, dynamic>;
+      }(),
+      builder: (context, snap) {
+        if (snap.connectionState == ConnectionState.waiting) {
+          return const CircularProgressIndicator(color: Color(0xFF173D2A));
+        }
+        final data = snap.data;
+        if (snap.hasError || data == null) {
+          return const Card(child: Padding(padding: EdgeInsets.all(16),
+              child: Text('Google reviews unavailable. Start payment server and reopen Customers.')));
+        }
+        if (data['configured'] != true) {
+          return Card(child: Padding(padding: const EdgeInsets.all(16),
+              child: Text(data['message']?.toString() ?? 'Google reviews not configured on payment server.')));
+        }
+        final reviews = ((data['reviews'] as List?) ?? []).cast<Map>();
+        return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Card(child: ListTile(
+            leading: const Icon(Icons.star, color: Color(0xFFF59E0B), size: 32),
+            title: Text('${data['rating'] ?? '-'} on Google',
+                style: const TextStyle(fontWeight: FontWeight.w900, color: Color(0xFF173D2A))),
+            subtitle: Text('${data['total'] ?? 0} Google reviews \u00b7 Latest 5 shown'),
+          )),
+          for (final r in reviews)
+            Card(child: ListTile(
+              leading: Text('${(r['rating'] as num?)?.toInt() ?? 0}\u2605',
+                  style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Color(0xFF173D2A))),
+              title: Text(r['author']?.toString() ?? 'Google user'),
+              subtitle: Text('${r['relativeTime'] ?? ''}\n${r['text'] ?? ''}'),
+            )),
+        ]);
+      },
+    );
   }
 
   @override
@@ -153,7 +198,16 @@ class CustomersScreen extends StatelessWidget {
                   ),
               const SizedBox(height: 24),
               const Text(
-                'Reviews',
+                'Google Reviews - Cobblebank',
+                style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: Color(0xFF173D2A)),
+              ),
+              const SizedBox(height: 4),
+              const Text('Configured once on payment server. No API key needed in Admin app.'),
+              const SizedBox(height: 8),
+              _googleReviewsSection(),
+              const SizedBox(height: 24),
+              const Text(
+                'App Reviews',
                 style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
               ),
               const SizedBox(height: 8),
