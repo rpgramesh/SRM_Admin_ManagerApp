@@ -473,7 +473,7 @@ class _HomePageState extends State<_HomePage> {
                   _StatCard('Today sales', '\$${sales.toStringAsFixed(2)}'),
                   _StatCard('Today orders', '${today.length}'),
                   _StatCard('Average order', '\$${average.toStringAsFixed(2)}'),
-                  _StatCard('Pending', '$pending'),
+                  _StatCard('Needs attention', '$pending'),
                   _StatCard('Preparing', '$preparing'),
                 ],
               ),

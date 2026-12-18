@@ -15,6 +15,7 @@ class MenuControlScreen extends StatefulWidget {
 
 class _MenuControlScreenState extends State<MenuControlScreen> {
   String _query = '';
+  bool _soldOutOnly = false;
   bool _importing = false;
 
   CollectionReference<Map<String, dynamic>> get _menu =>
@@ -214,7 +215,14 @@ class _MenuControlScreenState extends State<MenuControlScreen> {
         if (!snapshot.hasData) {
           return const Center(child: CircularProgressIndicator());
         }
-        final docs = snapshot.data!.docs.where((doc) {
+        final allDocs = snapshot.data!.docs;
+        final totalSoldOut = allDocs
+            .where((d) => d.data()['inStock'] == false || d.data()['isAvailable'] == false)
+            .length;
+        final docs = allDocs.where((doc) {
+          if (_soldOutOnly &&
+              doc.data()['inStock'] != false &&
+              doc.data()['isAvailable'] != false) return false;
           if (_query.isEmpty) return true;
           final data = doc.data();
           final text =
@@ -241,7 +249,7 @@ class _MenuControlScreenState extends State<MenuControlScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Row(children: [
-                    const Expanded(child: Text('Menu',
+                    const Expanded(child: Text('Item availability',
                         style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold))),
                     OutlinedButton.icon(
                         onPressed: _importing ? null : _importTruganinaMenu,
@@ -259,11 +267,29 @@ class _MenuControlScreenState extends State<MenuControlScreen> {
                   TextField(
                     onChanged: (v) => setState(() => _query = v.trim()),
                     decoration: const InputDecoration(
-                      labelText: 'Search menu',
+                      labelText: 'Search by item or modifier',
                       prefixIcon: Icon(Icons.search),
                       border: OutlineInputBorder(),
                     ),
                   ),
+                  const SizedBox(height: 12),
+                  Row(children: [
+                    ChoiceChip(
+                      label: const Text('All items'),
+                      selected: !_soldOutOnly,
+                      selectedColor: const Color(0xFF173D2A),
+                      labelStyle: TextStyle(color: !_soldOutOnly ? Colors.white : const Color(0xFF173D2A), fontWeight: FontWeight.w700),
+                      onSelected: (_) => setState(() => _soldOutOnly = false),
+                    ),
+                    const SizedBox(width: 8),
+                    ChoiceChip(
+                      label: Text('Sold out ($totalSoldOut)'),
+                      selected: _soldOutOnly,
+                      selectedColor: const Color(0xFF173D2A),
+                      labelStyle: TextStyle(color: _soldOutOnly ? Colors.white : const Color(0xFF173D2A), fontWeight: FontWeight.w700),
+                      onSelected: (_) => setState(() => _soldOutOnly = true),
+                    ),
+                  ]),
                 ],
               ),
             ),
@@ -323,6 +349,11 @@ class _MenuControlScreenState extends State<MenuControlScreen> {
                                   icon: const Icon(Icons.edit_outlined),
                                   onPressed: () =>
                                       _editItem(doc.id, data),
+                                ),
+                                Chip(
+                                  label: Text(available ? 'In stock' : 'Sold out'),
+                                  backgroundColor: available ? const Color(0xFFF3EAD3) : Colors.red.shade50,
+                                  side: const BorderSide(color: Color(0xFFE3D5B8)),
                                 ),
                                 Switch(
                                   value: available,
