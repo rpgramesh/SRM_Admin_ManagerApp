@@ -12,6 +12,7 @@ import 'store_settings_screen.dart';
 import 'order_management_screen.dart';
 import 'customers_screen.dart';
 import 'marketing_screen.dart';
+import 'payments_screen.dart';
 import 'performance_screen.dart';
 import 'printer_settings_screen.dart';
 import 'notifications_screen.dart';
@@ -165,6 +166,8 @@ class _ManagerShellScreenState extends State<ManagerShellScreen> {
         return const CustomersScreen();
       case 8:
         return const MarketingScreen();
+      case 9:
+        return const PaymentsScreen();
       case 10:
         return const ReportsScreen();
       default:
