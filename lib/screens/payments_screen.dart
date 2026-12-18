@@ -46,12 +46,19 @@ class _PaymentsScreenState extends State<PaymentsScreen> {
     try {
       final res = await http.get(Uri.parse('$_baseUrl/admin/payments?range=$_range'),
           headers: await _headers()).timeout(const Duration(seconds: 20));
-      final data = json.decode(res.body) as Map<String, dynamic>;
+      Map<String, dynamic> data;
+      try {
+        data = json.decode(res.body) as Map<String, dynamic>;
+      } catch (_) {
+        throw StateError('Old payment server is running without Payments update. '
+            'Stop it with Ctrl+C and start again.');
+      }
       if (res.statusCode != 200) throw StateError(data['error']?.toString() ?? 'Could not load payments.');
       _data = data;
     } catch (e) {
       _error = 'Payment server not reachable or payments could not load. '
-          'Start it with: cd ~/Desktop/AllMobApps/SRM_CustomerApp/server && npm start\n$e';
+          'Start it with: cd ~/Desktop/AllMobApps/SRM_CustomerApp/server && npm start. '
+          '${e.toString().replaceFirst('Bad state: ', '')}';
     }
     if (mounted) setState(() => _loading = false);
   }
