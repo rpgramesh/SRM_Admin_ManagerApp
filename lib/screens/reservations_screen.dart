@@ -15,6 +15,12 @@ class _ReservationsScreenState extends State<ReservationsScreen> {
   bool _showManageTables = false;
   Timer? _tick;
   DateTime _now = DateTime.now();
+  // Cached streams: recreating snapshots() on every 1-second timer rebuild
+  // resubscribes Firestore and makes the screen flicker.
+  late final _reservationsStream = FirebaseFirestore.instance
+      .collection('reservations').orderBy('createdAt', descending: true).snapshots();
+  late final _tablesStream = FirebaseFirestore.instance
+      .collection('restaurantTables').orderBy('number').snapshots();
 
   @override
   void initState() {
@@ -215,7 +221,7 @@ class _ReservationsScreenState extends State<ReservationsScreen> {
         subtitle: const Text('Add tables and set capacity. Customer app updates automatically.'),
         children: [
           StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-            stream: FirebaseFirestore.instance.collection('restaurantTables').orderBy('number').snapshots(),
+            stream: _tablesStream,
             builder: (context, snap) {
               final docs = snap.data?.docs ?? const [];
               if (docs.isEmpty) {
@@ -260,8 +266,7 @@ class _ReservationsScreenState extends State<ReservationsScreen> {
       body: Column(children: [
         if (_showManageTables) _manageTables(),
         Expanded(child: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-          stream: FirebaseFirestore.instance.collection('reservations')
-              .orderBy('createdAt', descending: true).snapshots(),
+          stream: _reservationsStream,
           builder: (context, snap) {
             if (snap.hasError) return Center(child: Text('Could not load reservations: ${snap.error}'));
             if (!snap.hasData) return const Center(child: CircularProgressIndicator());
