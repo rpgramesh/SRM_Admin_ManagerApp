@@ -18,6 +18,7 @@ import 'printer_settings_screen.dart';
 import 'notifications_screen.dart';
 import 'reservations_screen.dart';
 import '../services/receipt_printer.dart';
+import '../widgets/admin_voice_assistant.dart';
 import 'reports_screen.dart';
 
 /// Phase 1 Uber Eats Manager style shell for Delhi Nights.
@@ -259,6 +260,20 @@ class _ManagerShellScreenState extends State<ManagerShellScreen> {
                 },
               ),
             ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+              child: FilledButton.icon(
+                style: FilledButton.styleFrom(
+                  backgroundColor: const Color(0xFFC9A227),
+                  foregroundColor: const Color(0xFF173D2A),
+                ),
+                icon: const Icon(Icons.mic),
+                label: const Text('Voice Assistant',
+                    style: TextStyle(fontWeight: FontWeight.w900)),
+                onPressed: () => AdminVoiceAssistant.show(context,
+                    onNavigate: (i) => setState(() => _index = i)),
+              ),
+            ),
             Material(color: Colors.transparent, child: ListTile(
               leading: const Icon(Icons.logout, color: Colors.white70),
               title: const Text(
@@ -289,6 +304,12 @@ class _ManagerShellScreenState extends State<ManagerShellScreen> {
         backgroundColor: const Color(0xFF173D2A),
         foregroundColor: Colors.white,
         actions: [
+          IconButton(
+            tooltip: 'Voice Assistant',
+            icon: const Icon(Icons.mic, color: Color(0xFFC9A227)),
+            onPressed: () => AdminVoiceAssistant.show(context,
+                onNavigate: (i) => setState(() => _index = i)),
+          ),
           StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
             stream: FirebaseFirestore.instance.collection('notifications')
                 .where('audience', isEqualTo: 'admin').snapshots(),
@@ -473,7 +494,7 @@ class _HomePageState extends State<_HomePage> {
                   _StatCard('Today sales', '\$${sales.toStringAsFixed(2)}'),
                   _StatCard('Today orders', '${today.length}'),
                   _StatCard('Average order', '\$${average.toStringAsFixed(2)}'),
-                  _StatCard('Needs attention', '$pending'),
+                  _StatCard('Pending', '$pending'),
                   _StatCard('Preparing', '$preparing'),
                 ],
               ),
