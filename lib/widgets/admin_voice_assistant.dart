@@ -59,7 +59,7 @@ class _AdminAssistantSheetState extends State<_AdminAssistantSheet> {
         'Hello, I am your Delhi Nights Admin Voice Assistant. Try: "Total sales today", '
         '"How many pending orders", "Reservations today", "Price of butter chicken", '
         '"Mark aloo puri sold out", "Add menu item paneer tikka price 18 category starters", '
-        '"Delete menu item aloo puri", "Store status", "Open orders".',
+        '"Delete menu item aloo puri", "Store status", "Change opening hours 9:30", "Open orders".',
         false),
   ];
   bool _listening = false;
@@ -586,6 +586,168 @@ class _AdminAssistantSheetState extends State<_AdminAssistantSheet> {
     return _itemLine(item.data());
   }
 
+
+  // ---- Opening / closing hours voice commands ----
+  // Examples: "please change the opening hours 9:30" (today),
+  // "change today opening to 9:30 AM", "Monday opening 9:30",
+  // "closing hours 10 PM", "all days opening 11 AM closing 10 PM",
+  // "tomorrow closing 9 pm", "set Friday hours 11 am to 10 pm".
+  bool _isHoursChange(String t) {
+    final mentionsHours = _has(t, [
+      'opening', 'closing', 'hours', 'open at', 'close at', 'opens at',
+      'closes at'
+    ]);
+    if (!mentionsHours) return false;
+    if (_has(t, ['what', 'status', 'show', 'tell me']) &&
+        !_has(t, ['change', 'set', 'update', 'make'])) {
+      return false;
+    }
+    return _has(t, ['change', 'set', 'update', 'make', 'to']) ||
+        _parseVoiceTimes(t).isNotEmpty;
+  }
+
+  // Returns [hour24, minute, startIndex] for each spoken time.
+  // _norm() turns "9:30" into "9 30" and "a.m." into "am".
+  List<List<int>> _parseVoiceTimes(String t) {
+    final out = <List<int>>[];
+    final re = RegExp(r'\b(\d{1,2})(?:[ :](\d{2}))?\s*(am|pm)?\b');
+    for (final m in re.allMatches(t)) {
+      var hour = int.parse(m.group(1)!);
+      final minute = m.group(2) == null ? 0 : int.parse(m.group(2)!);
+      final mer = m.group(3);
+      if (minute > 59) continue;
+      if (mer != null) {
+        if (hour < 1 || hour > 12) continue;
+        if (mer == 'pm' && hour != 12) hour += 12;
+        if (mer == 'am' && hour == 12) hour = 0;
+      } else if (hour > 23) {
+        continue;
+      }
+      // A bare number with no minutes and no am/pm is only a time when
+      // it follows opening/closing/to/at, e.g. "closing 10".
+      if (m.group(2) == null && mer == null) {
+        final before = t.substring(0, m.start);
+        if (!_has(before, ['opening', 'closing', 'open', 'close', 'hours', ' to ', ' at '])) {
+          continue;
+        }
+      }
+      out.add([hour, minute, m.start, mer == null ? 0 : 1]);
+    }
+    return out;
+  }
+
+  String _fmtHM(List<int> hm) =>
+      '${hm[0].toString().padLeft(2, '0')}:${hm[1].toString().padLeft(2, '0')}';
+
+  List<int> _existingHM(String text, int index, List<int> fallback) {
+    final matches =
+        RegExp(r'(\d{1,2}):(\d{2})\s*(am|pm)?', caseSensitive: false)
+            .allMatches(text)
+            .toList();
+    if (matches.length <= index) return fallback;
+    var hour = int.parse(matches[index].group(1)!);
+    final minute = int.parse(matches[index].group(2)!);
+    final mer = matches[index].group(3)?.toLowerCase();
+    if (mer == 'pm' && hour != 12) hour += 12;
+    if (mer == 'am' && hour == 12) hour = 0;
+    return [hour % 24, minute];
+  }
+
+  Future<String> _hoursChangeReply(
+      String t, DocumentSnapshot<Map<String, dynamic>> doc) async {
+    final days = [
+      'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday',
+      'Sunday'
+    ];
+    final times = _parseVoiceTimes(t);
+    if (times.isEmpty) {
+      return 'Tell me the new time. Examples: "Change opening hours 9:30", '
+          '"Monday opening 9:30 AM", "Closing hours 10 PM", '
+          '"All days opening 11 AM closing 10 PM".';
+    }
+    if (!await _isManager()) {
+      return 'Opening hours changes need a manager/admin staff login.';
+    }
+    // Which day(s)?
+    final now = DateTime.now();
+    final today = days[now.weekday - 1];
+    List<String> targetDays;
+    String dayLabel;
+    if (_has(t, ['all days', 'every day', 'daily', 'all week'])) {
+      targetDays = List.of(days);
+      dayLabel = 'all days';
+    } else {
+      final named = days.where((d) => t.contains(d.toLowerCase())).toList();
+      if (named.isNotEmpty) {
+        targetDays = named;
+        dayLabel = named.join(' and ');
+      } else if (t.contains('tomorrow')) {
+        final d = days[now.add(const Duration(days: 1)).weekday - 1];
+        targetDays = [d];
+        dayLabel = '$d (tomorrow)';
+      } else {
+        targetDays = [today];
+        dayLabel = '$today (today)';
+      }
+    }
+    // Opening and/or closing time?
+    List<int>? openHM;
+    List<int>? closeHM;
+    for (final tm in times) {
+      final before = t.substring(0, tm[2]);
+      final lastOpen = before.lastIndexOf(RegExp(r'opening|opens|open'));
+      final lastClose = before.lastIndexOf(RegExp(r'closing|closes|close'));
+      if (lastClose > lastOpen && closeHM == null) {
+        closeHM = [tm[0], tm[1], tm[3]];
+      } else if (openHM == null) {
+        openHM = [tm[0], tm[1], tm[3]];
+      } else if (closeHM == null) {
+        closeHM = [tm[0], tm[1], tm[3]];
+      }
+    }
+    // No am/pm spoken: opening 9:30 means morning; closing 10 means night.
+    if (closeHM != null &&
+        closeHM.length > 2 &&
+        closeHM[2] == 0 &&
+        closeHM[0] >= 1 &&
+        closeHM[0] <= 11) {
+      closeHM = [closeHM[0] + 12, closeHM[1]];
+    }
+    final d = doc.data() ?? {};
+    final existing = (d['hours'] as Map?) ?? {};
+    final newHours = <String, String>{
+      for (final day in days) day: existing[day]?.toString() ?? '11:00-22:00',
+    };
+    final changes = <String>[];
+    for (final day in targetDays) {
+      final cur = newHours[day]!;
+      final curOpen = _existingHM(cur, 0, [11, 0]);
+      final curClose = _existingHM(cur, 1, [22, 0]);
+      final o = openHM ?? curOpen;
+      final c = closeHM ?? curClose;
+      newHours[day] = '${_fmtHM(o)}-${_fmtHM(c)}';
+      changes.add('$day: $cur -> ${newHours[day]}');
+    }
+    final what = openHM != null && closeHM != null
+        ? 'opening ${_fmtHM(openHM)} and closing ${_fmtHM(closeHM)}'
+        : openHM != null
+            ? 'opening time to ${_fmtHM(openHM)}'
+            : 'closing time to ${_fmtHM(closeHM!)}';
+    return _confirm(
+        'Change $dayLabel $what?\n${changes.join('\n')}'
+        '${targetDays.length == 1 ? '\nNote: this changes every ${targetDays.first}, not only one date.' : ''}',
+        () async {
+      await doc.reference.set(
+          {'hours': newHours, 'updatedAt': FieldValue.serverTimestamp()},
+          SetOptions(merge: true));
+      final check = await doc.reference.get();
+      final saved = (check.data()?['hours'] as Map?) ?? {};
+      final lines =
+          targetDays.map((day) => '$day hours now ${saved[day]}').join(', ');
+      return 'Saved opening hours. $lines.';
+    });
+  }
+
   Future<String> _storeReply(String t) async {
     final doc = await _db.collection('storeSettings').doc('main').get();
     final d = doc.data() ?? {};
@@ -594,6 +756,7 @@ class _AdminAssistantSheetState extends State<_AdminAssistantSheet> {
       'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'
     ];
     final today = days[DateTime.now().weekday - 1];
+    if (_isHoursChange(t)) return _hoursChangeReply(t, doc);
     if (_has(t, [
       'close store', 'open store', 'holiday', 'busy', 'turn on', 'turn off',
       'set prep', 'preparation time'
@@ -712,7 +875,9 @@ class _AdminAssistantSheetState extends State<_AdminAssistantSheet> {
     ])) {
       return _menuWriteReply(t);
     }
-    if (_has(t, ['store', 'opening hours', 'holiday', 'busy', 'prep time'])) {
+    if (_has(t, [
+      'store', 'opening', 'closing', 'hours', 'holiday', 'busy', 'prep time'
+    ])) {
       return _storeReply(t);
     }
     if (_has(t, ['order', 'pending', 'preparing', 'kitchen'])) {
