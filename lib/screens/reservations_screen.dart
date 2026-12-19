@@ -12,6 +12,8 @@ class ReservationsScreen extends StatefulWidget {
 
 class _ReservationsScreenState extends State<ReservationsScreen> {
   String _filter = 'all';
+  String _branchFilter = 'all';
+  static const _branches = [('all','All branches'),('cobblebank','Cobblebank'),('truganina','Truganina'),('hoppers_crossing','Hoppers Crossing')];
   bool _showManageTables = false;
   Timer? _tick;
   DateTime _now = DateTime.now();
@@ -277,12 +279,23 @@ class _ReservationsScreenState extends State<ReservationsScreen> {
               if (hasRelease) 'release', 'completed', 'cancelled'];
             final activeFilter = filters.contains(_filter) ? _filter : 'all';
             final docs = allDocs.where((d) {
+              final branchId = (d.data()['branchId']?.toString().isNotEmpty == true) ? d.data()['branchId'].toString() : 'cobblebank';
+              if (_branchFilter != 'all' && branchId != _branchFilter) return false;
               final status = (d.data()['status'] ?? 'pending').toString();
               if (activeFilter == 'all') return true;
               if (activeFilter == 'release') return status == 'confirmed';
               return status == activeFilter;
             }).toList();
             return Column(children: [
+              SingleChildScrollView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
+                child: Row(children: _branches.map((b) =>
+                  Padding(padding: const EdgeInsets.only(right: 8), child: ChoiceChip(
+                    label: Text(b.$2), selected: _branchFilter == b.$1,
+                    selectedColor: const Color(0xFF173D2A), backgroundColor: Colors.white,
+                    showCheckmark: false,
+                    labelStyle: TextStyle(color: _branchFilter == b.$1 ? Colors.white : const Color(0xFF173D2A), fontWeight: FontWeight.w700),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999), side: const BorderSide(color: Color(0xFFE3D5B8))),
+                    onSelected: (_) => setState(() => _branchFilter = b.$1)))).toList())),
               SingleChildScrollView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
                 child: Row(children: filters.map((f) =>
                   Padding(padding: const EdgeInsets.only(right: 8), child: ChoiceChip(

@@ -17,6 +17,8 @@ class _OrderManagementScreenState extends State<OrderManagementScreen> {
   bool _isLoading = true;
   String _error = '';
   app.OrderStatus? _selectedFilter;
+  String _branchFilter = 'all';
+  static const _branches = [('all','All branches'),('cobblebank','Cobblebank'),('truganina','Truganina'),('hoppers_crossing','Hoppers Crossing')];
   final List<app.Order> _orders = [];
   List<app.Order> _filteredOrders = [];
   StreamSubscription<List<app.Order>>? _ordersSubscription;
@@ -76,16 +78,13 @@ class _OrderManagementScreenState extends State<OrderManagementScreen> {
   }
 
   void _filterOrders() {
-    if (_selectedFilter == null) {
-      setState(() {
-        _filteredOrders = _orders;
-      });
-    } else {
-      setState(() {
-        _filteredOrders =
-            _orders.where((order) => order.status == _selectedFilter).toList();
-      });
-    }
+    setState(() {
+      _filteredOrders = _orders.where((order) {
+        final statusOk = _selectedFilter == null || order.status == _selectedFilter;
+        final branchOk = _branchFilter == 'all' || order.branchId == _branchFilter;
+        return statusOk && branchOk;
+      }).toList();
+    });
   }
 
   @override
@@ -133,7 +132,7 @@ class _OrderManagementScreenState extends State<OrderManagementScreen> {
     }
 
     if (_filteredOrders.isEmpty) {
-      return Center(
+      return Column(children: [_buildFilterChips(), const SizedBox(height: 8), Expanded(child: Center(
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
@@ -145,7 +144,7 @@ class _OrderManagementScreenState extends State<OrderManagementScreen> {
             ),
           ],
         ),
-      );
+      ))]);
     }
 
     return Column(
@@ -166,6 +165,19 @@ class _OrderManagementScreenState extends State<OrderManagementScreen> {
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.symmetric(horizontal: 16),
         children: [
+          ..._branches.map((b) => Padding(
+                padding: const EdgeInsets.only(right: 8),
+                child: ChoiceChip(
+                  label: Text(b.$2),
+                  selected: _branchFilter == b.$1,
+                  selectedColor: const Color(0xFF173D2A),
+                  backgroundColor: Colors.white,
+                  showCheckmark: false,
+                  labelStyle: TextStyle(color: _branchFilter == b.$1 ? Colors.white : const Color(0xFF173D2A), fontWeight: FontWeight.w700),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999), side: const BorderSide(color: Color(0xFFE3D5B8))),
+                  onSelected: (_) => setState(() { _branchFilter = b.$1; _filterOrders(); }),
+                ),
+              )),
           ChoiceChip(
             label: const Text('All'),
             selected: _selectedFilter == null,

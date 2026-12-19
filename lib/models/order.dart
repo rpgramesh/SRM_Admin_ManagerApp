@@ -33,6 +33,8 @@ class Order {
   final double discount;
   final String promoCode;
   final double memberMoneyDiscount;
+  final String branchId;
+  final String branchName;
 
   Order({
     required this.id,
@@ -56,6 +58,8 @@ class Order {
     this.discount = 0,
     this.promoCode = '',
     this.memberMoneyDiscount = 0,
+    this.branchId = 'cobblebank',
+    this.branchName = 'Cobblebank',
   });
 
   /// True once checkout payment succeeded (legacy orders may have no
@@ -93,6 +97,8 @@ class Order {
       promoCode: data['promoCode']?.toString() ?? '',
       memberMoneyDiscount:
           (data['memberMoneyDiscount'] as num?)?.toDouble() ?? 0,
+      branchId: (data['branchId']?.toString().isNotEmpty == true) ? data['branchId'].toString() : 'cobblebank',
+      branchName: data['branchName']?.toString() ?? 'Cobblebank',
     );
   }
 
@@ -119,6 +125,8 @@ class Order {
       'discount': discount,
       'promoCode': promoCode,
       'memberMoneyDiscount': memberMoneyDiscount,
+      'branchId': branchId,
+      'branchName': branchName,
     };
   }
 
@@ -144,6 +152,8 @@ class Order {
     double? discount,
     String? promoCode,
     double? memberMoneyDiscount,
+    String? branchId,
+    String? branchName,
   }) {
     return Order(
       id: id ?? this.id,
@@ -167,6 +177,8 @@ class Order {
       discount: discount ?? this.discount,
       promoCode: promoCode ?? this.promoCode,
       memberMoneyDiscount: memberMoneyDiscount ?? this.memberMoneyDiscount,
+      branchId: branchId ?? this.branchId,
+      branchName: branchName ?? this.branchName,
     );
   }
 }
