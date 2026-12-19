@@ -188,17 +188,30 @@ class _ManagerShellScreenState extends State<ManagerShellScreen> {
     }
   }
 
+  // Same mic button design as Customer app bottom nav (customNavBar.dart):
+  // 36x36 gold circle, white 2px border, soft shadow, dark green mic icon,
+  // no label. Shown at bottom on all Admin pages via floatingActionButton.
   Widget _voiceFab(BuildContext context) {
-    return FloatingActionButton.extended(
-      tooltip: 'Voice Assistant',
-      backgroundColor: const Color(0xFFC9A227),
-      foregroundColor: const Color(0xFF173D2A),
-      elevation: 6,
-      icon: const Icon(Icons.mic),
-      label: const Text('Voice Assistant',
-          style: TextStyle(fontWeight: FontWeight.w900)),
-      onPressed: () => AdminVoiceAssistant.show(context,
-          onNavigate: (i) => setState(() => _index = i)),
+    return Tooltip(
+      message: 'Talk to Delhi Nights assistant',
+      child: GestureDetector(
+        onTap: () => AdminVoiceAssistant.show(context,
+            onNavigate: (i) => setState(() => _index = i)),
+        child: Container(
+          width: 36,
+          height: 36,
+          decoration: BoxDecoration(
+            color: const Color(0xFFC9A227),
+            shape: BoxShape.circle,
+            border: Border.all(color: Colors.white, width: 2),
+            boxShadow: const [
+              BoxShadow(
+                  color: Colors.black26, blurRadius: 5, offset: Offset(0, 2))
+            ],
+          ),
+          child: const Icon(Icons.mic, size: 21, color: Color(0xFF173D2A)),
+        ),
+      ),
     );
   }
 
@@ -294,7 +307,7 @@ class _ManagerShellScreenState extends State<ManagerShellScreen> {
         body: Row(
           children: [
             sidebar,
-            Expanded(child: Padding(padding: const EdgeInsets.only(bottom: 76), child: _page())),
+            Expanded(child: Padding(padding: const EdgeInsets.only(bottom: 52), child: _page())),
           ],
         ),
       );
@@ -327,7 +340,7 @@ class _ManagerShellScreenState extends State<ManagerShellScreen> {
       floatingActionButton: _voiceFab(context),
       floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
       body: Padding(
-        padding: const EdgeInsets.only(bottom: 76),
+        padding: const EdgeInsets.only(bottom: 52),
         child: _page(),
       ),
     );

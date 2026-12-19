@@ -56,7 +56,7 @@ class _AdminAssistantSheetState extends State<_AdminAssistantSheet> {
   final _scroll = ScrollController();
   final List<_Msg> _msgs = [
     const _Msg(
-        'Hello, I am your Delhi Nights Admin assistant. Try: "Total sales today", '
+        'Hello, I am your Delhi Nights Admin Voice Assistant. Try: "Total sales today", '
         '"How many pending orders", "Reservations today", "Price of butter chicken", '
         '"Mark aloo puri sold out", "Add menu item paneer tikka price 18 category starters", '
         '"Delete menu item aloo puri", "Store status", "Open orders".',
