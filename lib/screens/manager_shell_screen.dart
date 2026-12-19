@@ -188,6 +188,20 @@ class _ManagerShellScreenState extends State<ManagerShellScreen> {
     }
   }
 
+  Widget _voiceFab(BuildContext context) {
+    return FloatingActionButton.extended(
+      tooltip: 'Voice Assistant',
+      backgroundColor: const Color(0xFFC9A227),
+      foregroundColor: const Color(0xFF173D2A),
+      elevation: 6,
+      icon: const Icon(Icons.mic),
+      label: const Text('Voice Assistant',
+          style: TextStyle(fontWeight: FontWeight.w900)),
+      onPressed: () => AdminVoiceAssistant.show(context,
+          onNavigate: (i) => setState(() => _index = i)),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final email = context.watch<AuthProvider>().user?.email ?? '';
@@ -260,20 +274,6 @@ class _ManagerShellScreenState extends State<ManagerShellScreen> {
                 },
               ),
             ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-              child: FilledButton.icon(
-                style: FilledButton.styleFrom(
-                  backgroundColor: const Color(0xFFC9A227),
-                  foregroundColor: const Color(0xFF173D2A),
-                ),
-                icon: const Icon(Icons.mic),
-                label: const Text('Voice Assistant',
-                    style: TextStyle(fontWeight: FontWeight.w900)),
-                onPressed: () => AdminVoiceAssistant.show(context,
-                    onNavigate: (i) => setState(() => _index = i)),
-              ),
-            ),
             Material(color: Colors.transparent, child: ListTile(
               leading: const Icon(Icons.logout, color: Colors.white70),
               title: const Text(
@@ -289,10 +289,12 @@ class _ManagerShellScreenState extends State<ManagerShellScreen> {
 
     if (wide) {
       return Scaffold(
+        floatingActionButton: _voiceFab(context),
+        floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
         body: Row(
           children: [
             sidebar,
-            Expanded(child: _page()),
+            Expanded(child: Padding(padding: const EdgeInsets.only(bottom: 76), child: _page())),
           ],
         ),
       );
@@ -304,12 +306,6 @@ class _ManagerShellScreenState extends State<ManagerShellScreen> {
         backgroundColor: const Color(0xFF173D2A),
         foregroundColor: Colors.white,
         actions: [
-          IconButton(
-            tooltip: 'Voice Assistant',
-            icon: const Icon(Icons.mic, color: Color(0xFFC9A227)),
-            onPressed: () => AdminVoiceAssistant.show(context,
-                onNavigate: (i) => setState(() => _index = i)),
-          ),
           StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
             stream: FirebaseFirestore.instance.collection('notifications')
                 .where('audience', isEqualTo: 'admin').snapshots(),
@@ -328,7 +324,12 @@ class _ManagerShellScreenState extends State<ManagerShellScreen> {
         ],
       ),
       drawer: Drawer(child: sidebar),
-      body: _page(),
+      floatingActionButton: _voiceFab(context),
+      floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
+      body: Padding(
+        padding: const EdgeInsets.only(bottom: 76),
+        child: _page(),
+      ),
     );
   }
 }
