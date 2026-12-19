@@ -38,6 +38,14 @@ class _ReservationsScreenState extends State<ReservationsScreen> {
     super.dispose();
   }
 
+  String _tablesLabel(Map<String, dynamic> d) {
+    final raw = d['tableNumbers'];
+    if (raw is List && raw.isNotEmpty) {
+      return raw.map((v) => 'Table $v').join(' + ');
+    }
+    return 'Table ${d['tableNumber'] ?? '-'}';
+  }
+
   DateTime? _bookingStart(Map<String, dynamic> d) {
     final date = DateTime.tryParse((d['date'] ?? '').toString());
     if (date == null) return null;
@@ -120,9 +128,15 @@ class _ReservationsScreenState extends State<ReservationsScreen> {
     final data = doc.data() ?? const <String, dynamic>{};
     await doc.reference.update({'status': status, 'updatedAt': FieldValue.serverTimestamp()});
     if (status == 'completed' || status == 'cancelled') {
+      final lockIds = <String>{};
+      final rawLocks = data['tableLockIds'];
+      if (rawLocks is List) {
+        for (final v in rawLocks) { if (v is String && v.isNotEmpty) lockIds.add(v); }
+      }
       final lockId = data['tableLockId'];
-      if (lockId is String && lockId.isNotEmpty) {
-        try { await FirebaseFirestore.instance.collection('tableLocks').doc(lockId).delete(); } catch (_) {}
+      if (lockId is String && lockId.isNotEmpty) lockIds.add(lockId);
+      for (final id in lockIds) {
+        try { await FirebaseFirestore.instance.collection('tableLocks').doc(id).delete(); } catch (_) {}
       }
     }
     final userId = data['userId'];
@@ -334,7 +348,7 @@ class _ReservationsScreenState extends State<ReservationsScreen> {
                 return Card(color: Colors.white, elevation: 0, margin: const EdgeInsets.only(bottom: 12), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18), side: const BorderSide(color: Color(0xFFE3D5B8))),
                   child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Row(children: [
-                      Expanded(child: Text('${d['customerName'] ?? 'Guest'} - Table ${d['tableNumber'] ?? '-'} for ${d['partySize'] ?? ''}',
+                      Expanded(child: Text('${d['customerName'] ?? 'Guest'} - ${_tablesLabel(d)} for ${d['partySize'] ?? ''}',
                           style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800))),
                       Chip(label: Text(status.toUpperCase(), style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w800)),
                           backgroundColor: _statusColor(status), visualDensity: VisualDensity.compact),
@@ -414,7 +428,7 @@ class _ReservationsScreenState extends State<ReservationsScreen> {
                     if (status == 'confirmed')
                       SizedBox(width: double.infinity, child: FilledButton(
                         style: FilledButton.styleFrom(backgroundColor: const Color(0xFF173D2A), foregroundColor: Colors.white, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999))),
-                        onPressed: () => _releaseTable(doc), child: const Text('Release Table'))),
+                        onPressed: () => _releaseTable(doc), child: Text('Release ${_tablesLabel(d)}'))),
                   ])));
               })),
             ]);
