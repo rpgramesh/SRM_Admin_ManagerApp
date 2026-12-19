@@ -63,8 +63,14 @@ class _AdminAssistantSheetState extends State<_AdminAssistantSheet> {
         false),
   ];
   bool _listening = false;
+  bool _starting = false;
+  bool _speechReady = false;
+  bool _handledFinal = false;
+  bool _statusIsError = false;
   bool _busy = false;
   String _status = '';
+  String _liveTranscript = '';
+  int _micSession = 0;
   _Pending? _pending;
 
   FirebaseFirestore get _db => FirebaseFirestore.instance;
@@ -108,81 +114,162 @@ class _AdminAssistantSheetState extends State<_AdminAssistantSheet> {
   }
 
   Future<void> _toggleMic() async {
-    if (_listening) {
+    // Tap again stops recording and uses words heard so far.
+    if (_listening || _speech.isListening) {
+      _micSession++; // cancel any start still in progress
       await _speech.stop();
-      if (mounted) setState(() => _listening = false);
-      final text = _input.text.trim();
-      if (text.isNotEmpty) _submit(text);
-      return;
-    }
-    final ok = await _speech.initialize(
-      onStatus: (s) {
-        if (mounted) setState(() => _status = s);
-        if (s == 'done' || s == 'notListening') {
-          if (mounted) setState(() => _listening = false);
-        }
-      },
-      onError: (e) {
-        if (!mounted) return;
+      if (mounted) {
         setState(() {
           _listening = false;
+          _starting = false;
           _status = '';
+          _statusIsError = false;
         });
-        _add(
-            'Microphone error: ${e.errorMsg}. In Chrome, click the lock/tune icon '
-            'left of localhost:7357, set Microphone = Allow, reload and tap mic again. '
-            'You can also type below.',
-            false);
-      },
-    );
-    if (!ok) {
-      _add('Microphone is not available in this browser. Please type below, '
-          'or allow microphone for localhost:7357 in Chrome.', false);
-      return;
-    }
-    if (!await _speech.hasPermission) {
-      _add('Microphone permission blocked. Click the lock/tune icon left of '
-          'localhost:7357, Microphone = Allow, reload, then tap mic.', false);
-      return;
-    }
-    String? locale;
-    try {
-      final locales = await _speech.locales();
-      for (final l in locales) {
-        if (l.localeId.toLowerCase().startsWith('en_au') ||
-            l.localeId.toLowerCase().startsWith('en-au')) {
-          locale = l.localeId;
-          break;
-        }
       }
-    } catch (_) {}
-    setState(() {
-      _listening = true;
-      _status = 'Listening... speak now';
-    });
-    await _speech.listen(
-      localeId: locale,
-      listenOptions: SpeechListenOptions(
-        partialResults: true,
-        cancelOnError: false,
-        listenMode: ListenMode.dictation,
-        listenFor: const Duration(seconds: 25),
-        pauseFor: const Duration(seconds: 4),
-      ),
-      onResult: (r) {
-        if (!mounted) return;
+      final text = (_liveTranscript.isNotEmpty ? _liveTranscript : _input.text)
+          .trim();
+      if (text.isNotEmpty && !_handledFinal) {
+        _handledFinal = true;
+        _submit(text);
+      }
+      return;
+    }
+    _handledFinal = false;
+    _liveTranscript = '';
+    final session = ++_micSession;
+    // Show the red Listening banner immediately on tap, before any await,
+    // so Admin can see the system is listening (same as Customer app).
+    if (mounted) {
+      setState(() {
+        _listening = true;
+        _starting = true;
+        _status = 'Listening... speak now';
+        _statusIsError = false;
+      });
+    }
+    void fail(String banner, String chat) {
+      if (mounted) {
         setState(() {
-          _input.text = r.recognizedWords;
-          _status = r.recognizedWords.isEmpty
-              ? 'Listening... speak now'
-              : 'Heard: ${r.recognizedWords}';
+          _listening = false;
+          _starting = false;
+          _status = banner;
+          _statusIsError = true;
         });
-        if (r.finalResult && r.recognizedWords.trim().isNotEmpty) {
-          setState(() => _listening = false);
-          _submit(r.recognizedWords.trim());
+      }
+      _add(chat, false);
+    }
+
+    try {
+      if (!_speechReady) {
+        _speechReady = await _speech.initialize(
+          debugLogging: true,
+          onStatus: (status) {
+            if (!mounted) return;
+            if (status == 'listening') {
+              setState(() {
+                _listening = true;
+                _statusIsError = false;
+                if (_liveTranscript.isEmpty) {
+                  _status = 'Listening... speak now';
+                }
+              });
+            } else if ((status == 'done' || status == 'notListening') &&
+                !_starting) {
+              setState(() {
+                _listening = false;
+                if (!_statusIsError) _status = '';
+              });
+            }
+          },
+          onError: (e) {
+            fail(
+              'Microphone error - please allow microphone and tap mic again',
+              'Microphone error: ${e.errorMsg}. In Chrome, click the lock/tune icon '
+              'left of localhost:7357, set Microphone = Allow, reload and tap mic again. '
+              'You can also type below.',
+            );
+          },
+        );
+      }
+      if (session != _micSession || !mounted) return;
+      if (!_speechReady) {
+        fail(
+          'Microphone not available in this browser',
+          'Microphone is not available in this browser. Please type below, '
+          'or allow microphone for localhost:7357 in Chrome.',
+        );
+        return;
+      }
+      if (!await _speech.hasPermission) {
+        fail(
+          'Microphone permission blocked - set Microphone = Allow in Chrome',
+          'Microphone permission blocked. Click the lock/tune icon left of '
+          'localhost:7357, Microphone = Allow, reload, then tap mic.',
+        );
+        return;
+      }
+      String? locale;
+      try {
+        final locales = await _speech.locales();
+        for (final l in locales) {
+          if (l.localeId.toLowerCase().startsWith('en_au') ||
+              l.localeId.toLowerCase().startsWith('en-au')) {
+            locale = l.localeId;
+            break;
+          }
         }
-      },
-    );
+        locale ??= (await _speech.systemLocale())?.localeId;
+      } catch (_) {}
+      if (session != _micSession || !mounted) return;
+      // Banner stays visible; starting phase ends as listen() begins.
+      setState(() {
+        _listening = true;
+        _starting = false;
+        _status = 'Listening... speak now';
+        _statusIsError = false;
+      });
+      await _speech.listen(
+        localeId: locale,
+        listenOptions: SpeechListenOptions(
+          partialResults: true,
+          cancelOnError: false,
+          listenMode: ListenMode.dictation,
+          listenFor: const Duration(seconds: 25),
+          pauseFor: const Duration(seconds: 4),
+        ),
+        onSoundLevelChange: (level) {
+          if (mounted && _listening && _liveTranscript.isEmpty) {
+            setState(() => _status = level > 0.5
+                ? 'Listening... I can hear you'
+                : 'Listening... speak now');
+          }
+        },
+        onResult: (r) {
+          if (!mounted) return;
+          final words = r.recognizedWords.trim();
+          setState(() {
+            _liveTranscript = words;
+            _input.text = r.recognizedWords;
+            _input.selection =
+                TextSelection.collapsed(offset: r.recognizedWords.length);
+            _status = words.isEmpty
+                ? 'Listening... speak now'
+                : (r.finalResult ? '' : 'Heard: $words');
+            if (r.finalResult) _listening = false;
+          });
+          if (r.finalResult && words.isNotEmpty && !_handledFinal) {
+            _handledFinal = true;
+            _submit(words);
+          }
+        },
+      );
+    } catch (e) {
+      fail(
+        'Could not start microphone - please allow microphone and tap mic again',
+        'Could not start microphone: $e. Allow microphone in Chrome for '
+        'localhost:7357, reload page, or type below.',
+      );
+    }
   }
 
   Future<void> _submit(String raw) async {
@@ -936,16 +1023,6 @@ class _AdminAssistantSheetState extends State<_AdminAssistantSheet> {
               ],
             ),
           ),
-          if (_status.isNotEmpty)
-            Container(
-              width: double.infinity,
-              color: _listening ? const Color(0xFFFDECEC) : Colors.white,
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-              child: Text(_status,
-                  style: TextStyle(
-                      color: _listening ? Colors.red : _green,
-                      fontWeight: FontWeight.w700)),
-            ),
           Expanded(
             child: ListView.builder(
               controller: _scroll,
@@ -1002,7 +1079,34 @@ class _AdminAssistantSheetState extends State<_AdminAssistantSheet> {
             ),
           SafeArea(
             top: false,
-            child: Padding(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (_status.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 6),
+                    child: Row(
+                      children: [
+                        Icon(Icons.mic,
+                            size: 18,
+                            color: (_listening || _statusIsError)
+                                ? Colors.red
+                                : _green),
+                        const SizedBox(width: 6),
+                        Expanded(
+                          child: Text(_status,
+                              style: TextStyle(
+                                  color: (_listening || _statusIsError)
+                                      ? Colors.red
+                                      : _green,
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w700)),
+                        ),
+                      ],
+                    ),
+                  ),
+                Padding(
               padding: const EdgeInsets.fromLTRB(12, 4, 12, 12),
               child: Row(
                 children: [
@@ -1020,8 +1124,12 @@ class _AdminAssistantSheetState extends State<_AdminAssistantSheet> {
                   Expanded(
                     child: TextField(
                       controller: _input,
-                      decoration: const InputDecoration(
-                        hintText: 'Type or tap mic: total sales today',
+                      decoration: InputDecoration(
+                        hintText: _listening
+                            ? (_liveTranscript.isEmpty
+                                ? 'Listening... speak now'
+                                : _liveTranscript)
+                            : 'Type or tap mic: total sales today',
                         filled: true,
                         fillColor: Colors.white,
                         border: OutlineInputBorder(
@@ -1038,6 +1146,8 @@ class _AdminAssistantSheetState extends State<_AdminAssistantSheet> {
                   ),
                 ],
               ),
+                ),
+              ],
             ),
           ),
         ],
