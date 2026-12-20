@@ -14,6 +14,7 @@ import 'package:restaurant_app/services/order_service.dart';
 import 'package:restaurant_app/services/sample_data_service.dart';
 import 'package:restaurant_app/services/manager_service.dart';
 import 'package:restaurant_app/screens/admin_auth_gate.dart';
+import 'package:restaurant_app/screens/splash_screen.dart';
 import 'package:restaurant_app/services/notification_service.dart';
 import 'package:restaurant_app/services/dasher_assignment_service.dart';
 import 'package:restaurant_app/services/menu_management_service.dart';
@@ -245,7 +246,7 @@ void main() async {
           bodyMedium: TextStyle(color: Color(0xFF22312A)),
         ),
       ),
-      home: const AdminAuthGate(),
+      home: const SplashScreen(),
       routes: {
         // Manager app routes
         '/active_restaurants': (context) => const ActiveRestaurantsScreen(),
