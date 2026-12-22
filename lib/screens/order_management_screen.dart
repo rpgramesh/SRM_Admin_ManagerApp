@@ -299,7 +299,10 @@ class _OrderManagementScreenState extends State<OrderManagementScreen> {
                     ...order.items.take(3).map((item) => Padding(
                           padding: const EdgeInsets.only(left: 8, top: 2),
                           child: Text(
-                            '• ${item.name} x${item.quantity}',
+                            '• ${item.name} x${item.quantity}'
+                            '${item.isDeal ? '\n  Choices: ${item.dealChoices.join(' | ')}'
+                                '${item.dealAddons.isEmpty ? '' : '\n  Add-ons: ${item.dealAddons.join(', ')}'}'
+                                '\n  Pickup: ${item.dealPickupTime}' : ''}',
                             style: const TextStyle(fontSize: 13),
                           ),
                         )),
@@ -466,7 +469,10 @@ class _OrderDetailsDialogState extends State<OrderDetailsDialog> {
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Expanded(
-                        child: Text('${item.name} x${item.quantity}'),
+                        child: Text('${item.name} x${item.quantity}'
+                            '${item.isDeal ? '\nChoices: ${item.dealChoices.join(' | ')}'
+                                '${item.dealAddons.isEmpty ? '' : '\nAdd-ons: ${item.dealAddons.join(', ')}'}'
+                                '\nDeal pickup: ${item.dealPickupTime} · Branch: ${item.dealBranchId}' : ''}'),
                       ),
                       Text(
                           '\$${(item.price * item.quantity).toStringAsFixed(2)}'),

@@ -282,6 +282,14 @@ service cloud.firestore {
       allow write: if isManager();
     }
 
+
+    // Special deals: published deals public read, manager CRUD/publish
+    match /special_deals/{dealId} {
+      allow read: if isStaff()
+        || (resource.data.isPublished == true && resource.data.isActive == true);
+      allow write: if isManager();
+    }
+
     match /{document=**} {
       allow read, write: if false;
     }

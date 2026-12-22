@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 
 import '../services/notification_service.dart';
+import 'special_deals_admin_screen.dart';
 
 /// Phase 4: Marketing / Offers builder (Uber Eats Manager style).
 /// Writes promo_codes in the format Customer PromoService reads:
@@ -240,6 +241,8 @@ class _MarketingScreenState extends State<MarketingScreen> {
               const Text('Create offers customers can use with a promo code at checkout.',
                   style: TextStyle(color: Color(0xFF5F6F66))),
               const SizedBox(height: 20),
+              const SpecialDealsAdminSection(),
+              const SizedBox(height: 16),
               _sectionCard(icon: Icons.local_offer_outlined, title: 'Create offer', children: [
           _field('Offer code (e.g. WELCOME10)', _code),
           _field('Title (e.g. 10% off over \$30)', _title),
