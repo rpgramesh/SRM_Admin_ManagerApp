@@ -26,7 +26,7 @@ import 'package:restaurant_app/screens/favorites_screen.dart';
 
 import 'package:restaurant_app/screens/screens_1/landingScreen.dart';
 import 'package:restaurant_app/screens/screens_1/loginScreen.dart';
-import 'package:restaurant_app/screens/screens_1/signUpscreen.dart';
+import 'package:restaurant_app/screens/screens_1/signUpScreen.dart';
 //import 'package:restaurant_app/screens/screens_1/registerScreen.dart';
 import 'package:restaurant_app/screens/screens_1/forgetPwScreen.dart';
 import 'package:restaurant_app/screens/screens_1/sentOTPScreen.dart';
