@@ -76,7 +76,13 @@ class CustomersScreen extends StatelessWidget {
 
 
   Widget _googleReviewsSection() {
-    final baseUrl = kIsWeb ? 'http://localhost:4242' : 'http://localhost:4242';
+    const configured = String.fromEnvironment('STRIPE_API_BASE_URL');
+    final baseUrl = configured.isNotEmpty
+        ? configured
+        : (kIsWeb &&
+                (Uri.base.host == 'localhost' || Uri.base.host == '127.0.0.1')
+            ? 'http://localhost:4242'
+            : 'https://delhinights-payments.vercel.app');
     return FutureBuilder<Map<String, dynamic>>(
       future: () async {
         final res = await http.get(Uri.parse('$baseUrl/google-reviews'))
@@ -90,7 +96,7 @@ class CustomersScreen extends StatelessWidget {
         final data = snap.data;
         if (snap.hasError || data == null) {
           return const Card(child: Padding(padding: EdgeInsets.all(16),
-              child: Text('Google reviews unavailable. Start payment server and reopen Customers.')));
+              child: Text('Google reviews unavailable. Check the online payment server and reopen Customers.')));
         }
         if (data['configured'] != true) {
           return Card(child: Padding(padding: const EdgeInsets.all(16),

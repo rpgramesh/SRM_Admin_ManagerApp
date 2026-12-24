@@ -18,12 +18,17 @@ class _PaymentsScreenState extends State<PaymentsScreen> {
   String? _error;
   final ScrollController _scroll = ScrollController();
 
-  static String get _baseUrl =>
-      const String.fromEnvironment('STRIPE_API_BASE_URL').isNotEmpty
-          ? const String.fromEnvironment('STRIPE_API_BASE_URL')
-          : (defaultTargetPlatform == TargetPlatform.android && !kIsWeb
-              ? 'http://10.0.2.2:4242'
-              : 'http://localhost:4242');
+  static String get _baseUrl {
+    const configured = String.fromEnvironment('STRIPE_API_BASE_URL');
+    if (configured.isNotEmpty) return configured;
+    if (kIsWeb) {
+      final host = Uri.base.host;
+      if (host == 'localhost' || host == '127.0.0.1') {
+        return 'http://localhost:4242';
+      }
+    }
+    return 'https://delhinights-payments.vercel.app';
+  }
 
   String _money(num cents) => 'A\$${(cents / 100).toStringAsFixed(2)}';
   String _date(num seconds) {
@@ -57,7 +62,7 @@ class _PaymentsScreenState extends State<PaymentsScreen> {
       _data = data;
     } catch (e) {
       _error = 'Payment server not reachable or payments could not load. '
-          'Start it with: cd ~/Desktop/AllMobApps/SRM_CustomerApp/server && npm start. '
+          'Check https://delhinights-payments.vercel.app/health and Vercel env vars. '
           '${e.toString().replaceFirst('Bad state: ', '')}';
     }
     if (mounted) setState(() => _loading = false);
