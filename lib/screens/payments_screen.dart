@@ -27,7 +27,7 @@ class _PaymentsScreenState extends State<PaymentsScreen> {
         return 'http://localhost:4242';
       }
     }
-    return 'https://delhinights-payments.vercel.app';
+    return 'https://delhinights-payments.vercel.app/delhi';
   }
 
   String _money(num cents) => 'A\$${(cents / 100).toStringAsFixed(2)}';

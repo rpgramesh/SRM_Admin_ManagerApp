@@ -82,7 +82,7 @@ class CustomersScreen extends StatelessWidget {
         : (kIsWeb &&
                 (Uri.base.host == 'localhost' || Uri.base.host == '127.0.0.1')
             ? 'http://localhost:4242'
-            : 'https://delhinights-payments.vercel.app');
+            : 'https://delhinights-payments.vercel.app/delhi');
     return FutureBuilder<Map<String, dynamic>>(
       future: () async {
         final res = await http.get(Uri.parse('$baseUrl/google-reviews'))
